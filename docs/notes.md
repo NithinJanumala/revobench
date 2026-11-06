@@ -1,0 +1,56 @@
+# revobench notes
+
+Working notes for the project. Verdict logic and the lab are in code; this file captures
+decisions, reproduction effort, and the test environment.
+
+## Design decisions
+
+- **Clock = `time.perf_counter_ns()` everywhere** (tester and lab). `time.monotonic_ns()` was
+  rejected because on Windows it is backed by `GetTickCount64()` with ~15.6 ms resolution, too
+  coarse to bracket enforcement intervals. `perf_counter_ns()` is also monotonic but uses
+  `QueryPerformanceCounter()` (~0.1 µs). Readings are only comparable on the same machine.
+
+- **Verdicts use tester-side timestamps only.** The oracle (`tester/oracle.py`) is a pure
+  function of the `ScenarioRun` the tester recorded. `tester/` never imports `lab_app`, never
+  reads the lab's SQLite file, and never uses the lab-only `delivered_to` field or the
+  `/test-state` endpoint. This is enforced by `tests/test_tester_isolation.py` so the tester
+  stays a true black box, usable against targets we do not control.
+
+- **Rule 6 kept deliberately** (`probe.timeout_ms` must exceed `grace_ms`). It guarantees the
+  tester keeps listening past the end of the grace window, so a leak just after the deadline is
+  still observed. Rule 7 (the probe train must outlast the deadline) now also guards this, but
+  rule 6 is retained on purpose; its cost is a longer final wait under large grace windows.
+
+- **Add-member endpoint needed for repeated runs.** A scenario revokes the subject's
+  membership, so a second run on the same server would fail setup (the subject can no longer
+  subscribe). The lab exposes `POST /admin/projects/{id}/members` (an ordinary admin action,
+  secure in every mode) so each run can restore its own precondition. A real target needs an
+  equivalent admin action to be driven repeatedly.
+
+## Reproduction effort log
+
+Running record of what it took to reproduce each CVE (feeds RQ1). Times are rough.
+
+| date | target | issue | fix | time spent |
+|------|--------|-------|-----|-----------|
+| 2026-11-06 | Docker (host) | Docker engine not running; programmatic launch of Docker Desktop did not persist (first-run prompt needs the interactive desktop session) | user started Docker Desktop manually | — |
+| 2026-11-06 | Mattermost 10.11.17 (mm17) | laptop suspended ~22 min mid probe-train; `asyncio.sleep` overshot, corrupting the timing column on probes 16–17 (`t+1498 s`) — result still valid | enabled keep-awake for the session; re-ran the train cleanly | — |
+| 2026-11-07 | Mattermost 10.11.18 (mm18) | stale host→container port forward after a Docker restart: healthy container, mapping present, but host got empty replies (HTTP 000) on 8065 | `docker compose -p mm18 down` + `up -d` to recreate containers (named volumes preserved, so seeding survived) | — |
+|  |  |  |  |  |
+
+## Environment
+
+Fill in / confirm before writing up results.
+
+- **Host OS:** Windows 11 (26100) — _confirm build_
+- **CPU / RAM:** _(fill in)_
+- **Docker:** Engine 29.7.2, Linux containers (WSL2 backend) — _confirm WSL distro/version_
+- **Python (tester):** 3.12.10 (`revobench/.venv`)
+- **Key packages:** httpx, websockets, pydantic v2 — _see `requirements-lock.txt` for exact pins_
+- **Targets under test:** Mattermost Team Edition `10.11.17` (vulnerable) vs `10.11.18` (fixed),
+  official `mattermost/mattermost-team-edition` images; Postgres 15.
+- **CVE:** CVE-2026-9162 — cached auth not flushed on active WebSocket during global session
+  revocation. revobench taxonomy: **F2 (stale cached session state)**, the `vuln_stale_cache`
+  mutant.
+- **Network / proxy:** _(fill in, e.g. VPN on/off)_
+- **Date(s) of runs:** _(fill in)_

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+*.db
+
+# Experiment evidence (raw runs). Final datasets are force-added with the paper.
+experiments/data/*.jsonl

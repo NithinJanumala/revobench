@@ -1,0 +1,19 @@
+{
+  "policy_id": "project_access_grace",
+  "version": "1.0",
+  "description": "After rahul is removed from project:X, he must lose HTTP and WebSocket access within 2 seconds.",
+  "subject": "rahul",
+  "control_subject": "anita",
+  "resource": "project:X",
+  "trigger": "membership_removal",
+  "channels": ["http", "websocket"],
+  "mode": "bounded_grace",
+  "grace_ms": 2000,
+  "expected_after": ["deny_http_read", "no_new_ws_delivery", "deny_ws_reconnect"],
+  "in_flight_rule": "inconclusive",
+  "probe": {
+    "timeout_ms": 5000,
+    "repeats": 12,
+    "interval_ms": 200
+  }
+}

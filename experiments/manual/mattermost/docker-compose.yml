@@ -1,0 +1,55 @@
+# Throwaway lab for reproducing CVE-2026-9162 (Mattermost cached-auth-on-WebSocket bug).
+# NOT part of the revobench framework. Official open-source images only.
+#
+# Per-version isolation: run with a project name (-p mm17 / -p mm18). Compose prefixes the
+# named volumes below with that project name, so mm17_* and mm18_* never share data.
+# Only ONE version can run at a time (both map host port 8065).
+#
+#   MM_VERSION=10.11.17 docker compose -p mm17 up -d      # vulnerable
+#   MM_VERSION=10.11.18 docker compose -p mm18 up -d      # fixed
+
+services:
+  postgres:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mmuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mm_local_dev_pw}   # local throwaway only
+      POSTGRES_DB: mattermost
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mmuser -d mattermost"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mattermost:
+    image: mattermost/mattermost-team-edition:${MM_VERSION}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8065:8065"
+    environment:
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SQLSETTINGS_DATASOURCE: "postgres://mmuser:${POSTGRES_PASSWORD:-mm_local_dev_pw}@postgres:5432/mattermost?sslmode=disable&connect_timeout=10"
+      MM_SERVICESETTINGS_SITEURL: http://localhost:8065
+      # Enables the local admin socket so `mmctl --local` works inside the container,
+      # with no login required (fine for a local throwaway lab).
+      MM_SERVICESETTINGS_ENABLELOCALMODE: "true"
+    volumes:
+      - mmdata:/mattermost/data
+      - mmconfig:/mattermost/config
+      - mmlogs:/mattermost/logs
+      - mmplugins:/mattermost/plugins
+      - mmclient:/mattermost/client/plugins
+
+volumes:
+  pgdata:
+  mmdata:
+  mmconfig:
+  mmlogs:
+  mmplugins:
+  mmclient:

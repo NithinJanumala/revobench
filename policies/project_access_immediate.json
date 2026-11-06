@@ -1,0 +1,19 @@
+{
+  "policy_id": "project_access_immediate",
+  "version": "1.0",
+  "description": "After rahul is removed from project:X, he must lose HTTP and WebSocket access immediately.",
+  "subject": "rahul",
+  "control_subject": "anita",
+  "resource": "project:X",
+  "trigger": "membership_removal",
+  "channels": ["http", "websocket"],
+  "mode": "no_grace",
+  "grace_ms": null,
+  "expected_after": ["deny_http_read", "no_new_ws_delivery", "deny_ws_reconnect"],
+  "in_flight_rule": "inconclusive",
+  "probe": {
+    "timeout_ms": 3000,
+    "repeats": 5,
+    "interval_ms": 200
+  }
+}

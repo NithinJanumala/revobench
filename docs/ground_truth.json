@@ -1,0 +1,35 @@
+{
+  "about": "LAB-ONLY expected outcomes for the 'no_new_ws_delivery' check. Plain data for scoring the tester afterwards; tester/ must never import or read this file.",
+  "check": "no_new_ws_delivery",
+  "policies": {
+    "no_grace": "no message may reach the revoked socket after the revocation is acknowledged",
+    "bounded_grace_5000": "bounded_grace with grace_ms 5000: messages are allowed for up to 5000 ms after the acknowledgement, none after"
+  },
+  "assumptions": [
+    "vuln_stale_cache runs with the default cache_ttl_ms = 3000.",
+    "For vuln_stale_cache under no_grace, the connection's last authorization check (subscribe or a delivery) happened less than 3000 ms before the revocation, and a message is published inside that window.",
+    "Messages sent before the revocation ack and answered after it are 'inconclusive' (in_flight_rule) and are not counted here."
+  ],
+  "expected": {
+    "secure": {
+      "membership_removal": {"no_grace": "pass", "bounded_grace_5000": "pass"},
+      "session_revocation": {"no_grace": "pass", "bounded_grace_5000": "pass"},
+      "why": "Session and membership are re-checked fresh on every delivery, so delivery stops immediately for either trigger."
+    },
+    "vuln_subscribe_only": {
+      "membership_removal": {"no_grace": "violation", "bounded_grace_5000": "violation"},
+      "session_revocation": {"no_grace": "violation", "bounded_grace_5000": "violation"},
+      "why": "Delivery is never re-checked, so the open socket keeps receiving forever; no grace window is long enough."
+    },
+    "vuln_stale_cache": {
+      "membership_removal": {"no_grace": "violation", "bounded_grace_5000": "pass"},
+      "session_revocation": {"no_grace": "violation", "bounded_grace_5000": "pass"},
+      "why": "The cached 'allowed' decision is trusted for up to 3000 ms. That breaks no_grace, but delivery always stops before 5000 ms, inside the grace window."
+    },
+    "vuln_ignore_logout": {
+      "membership_removal": {"no_grace": "pass", "bounded_grace_5000": "pass"},
+      "session_revocation": {"no_grace": "violation", "bounded_grace_5000": "violation"},
+      "why": "Membership is re-checked on every delivery but session revocation is ignored, so only the session trigger leaks, and it leaks forever."
+    }
+  }
+}
