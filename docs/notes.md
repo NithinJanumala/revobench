@@ -36,7 +36,7 @@ Running record of what it took to reproduce each CVE (feeds RQ1). Times are roug
 | 2026-11-06 | Docker (host) | Docker engine not running; programmatic launch of Docker Desktop did not persist (first-run prompt needs the interactive desktop session) | user started Docker Desktop manually | — |
 | 2026-11-06 | Mattermost 10.11.17 (mm17) | laptop suspended ~22 min mid probe-train; `asyncio.sleep` overshot, corrupting the timing column on probes 16–17 (`t+1498 s`) — result still valid | enabled keep-awake for the session; re-ran the train cleanly | — |
 | 2026-11-07 | Mattermost 10.11.18 (mm18) | stale host→container port forward after a Docker restart: healthy container, mapping present, but host got empty replies (HTTP 000) on 8065 | `docker compose -p mm18 down` + `up -d` to recreate containers (named volumes preserved, so seeding survived) | — |
-|  |  |  |  |  |
+| 2026-11-07 | Flagpost (GHSA-p679-w29c-326x) | **target not located.** GitHub Advisories 404 for GHSA-p679-w29c-326x; OSV "no results"; no "Flagpost" repo found via web search. Cannot confirm it is real, public, open-source software. | **NOT REPRODUCED (target not located); DROPPED** per researcher decision 2026-11-07. Flagpost remains only a fictional label in the lab's F1/F5 taxonomy; it is not a real evaluated pair. Not fabricated. | — |
 
 ## Environment
 
