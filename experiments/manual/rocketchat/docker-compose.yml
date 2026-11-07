@@ -34,6 +34,9 @@ services:
       OVERWRITE_SETTING_Show_Setup_Wizard: completed
       # Disable 2FA (email TOTP is on by default and blocks scripted logins). Lab-only.
       OVERWRITE_SETTING_Accounts_TwoFactorAuthentication_Enabled: "false"
+      # Disable the REST API rate limiter (the scenario does many quick logins per run,
+      # which otherwise hits HTTP 429 after a few iterations). Lab-only.
+      OVERWRITE_SETTING_API_Enable_Rate_Limiter: "false"
     ports:
       - "3000:3000"
     restart: "no"
