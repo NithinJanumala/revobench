@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 
 TESTER = Path(__file__).parent.parent / "tester"
-FORBIDDEN_MODULES = {"lab_app", "sqlite3"}
+FORBIDDEN_MODULES = {"lab_app", "sqlite3", "experiments"}
 FORBIDDEN_STRINGS = ("delivered_to", "/test-state")
 
 

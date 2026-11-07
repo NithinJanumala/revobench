@@ -1,0 +1,35 @@
+{
+  "about": "Expected revobench verdicts for REAL target software, attested by a human against public advisories. Data only: tester/ must never read this file. 'exploratory' = the advisory is silent, so we record what we observe without a pass/fail expectation.",
+  "reviewed_by": "NITHIN",
+  "reviewed_on": "2026-11-07",
+  "entries": [
+    {
+      "target": "mattermost",
+      "version": "10.11.17",
+      "trigger": "global_session_revocation",
+      "expected": "violation",
+      "source": "CVE-2026-9162 advisory"
+    },
+    {
+      "target": "mattermost",
+      "version": "10.11.18",
+      "trigger": "global_session_revocation",
+      "expected": "pass",
+      "source": "fixed version per advisory"
+    },
+    {
+      "target": "mattermost",
+      "version": "10.11.17",
+      "trigger": "session_revocation",
+      "expected": "exploratory",
+      "source": "advisory silent on per-user session revocation"
+    },
+    {
+      "target": "mattermost",
+      "version": "10.11.18",
+      "trigger": "session_revocation",
+      "expected": "exploratory",
+      "source": "advisory silent on per-user session revocation"
+    }
+  ]
+}
