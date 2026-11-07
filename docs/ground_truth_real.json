@@ -44,6 +44,20 @@
       "trigger": "logout",
       "expected": "pass",
       "source": "CVE-2026-73180 fixed in 9.0.121 (socket closed when the session ends). image sha256:a6e0b8c66aed9e9b511edc1064bf7150c7ba582b04e3e110be7bb32e3c725864"
+    },
+    {
+      "target": "openclaw",
+      "version": "2026.3.24",
+      "trigger": "token_revocation",
+      "expected": "violation",
+      "source": "CVE-2026-34503 / GHSA-2pr2-hcv6-7gwv: removing a paired device or revoking its token does not disconnect that device's open gateway WebSocket (affected < 2026.3.28)"
+    },
+    {
+      "target": "openclaw",
+      "version": "2026.3.28",
+      "trigger": "token_revocation",
+      "expected": "pass",
+      "source": "CVE-2026-34503 fixed in 2026.3.28 (commit 7a801cc451 'Gateway: disconnect revoked device sessions')"
     }
   ]
 }
