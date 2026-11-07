@@ -58,6 +58,20 @@
       "trigger": "token_revocation",
       "expected": "pass",
       "source": "CVE-2026-34503 fixed in 2026.3.28 (commit 7a801cc451 'Gateway: disconnect revoked device sessions')"
+    },
+    {
+      "target": "rocketchat",
+      "version": "7.13.7",
+      "trigger": "user_deactivation",
+      "expected": "violation",
+      "source": "CVE-2026-45757 / GHSA-6g3w-vg5p-w892: users deactivated via users.deactivateIdle keep using already-issued login tokens (affected < 7.13.8 in the 7.13 line)"
+    },
+    {
+      "target": "rocketchat",
+      "version": "7.13.8",
+      "trigger": "user_deactivation",
+      "expected": "pass",
+      "source": "CVE-2026-45757 fixed in 7.13.8 (login tokens revoked on idle deactivation)"
     }
   ]
 }
