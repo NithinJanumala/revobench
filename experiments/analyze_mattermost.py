@@ -131,7 +131,7 @@ def main() -> int:
     else:
         extra.append("- no socket close observed on PASS runs (socket stayed open but silent)")
 
-    md = ["# Mattermost pilot results", "",
+    md = ["# Mattermost results", "",
           f"Dropped {dropped} restart-invalid run(s); {len(kept)} valid runs analyzed.", "",
           *table_lines, *extra, ""]
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
