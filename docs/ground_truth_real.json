@@ -30,6 +30,20 @@
       "trigger": "session_revocation",
       "expected": "exploratory",
       "source": "advisory silent on per-user session revocation"
+    },
+    {
+      "target": "tomcat",
+      "version": "9.0.120",
+      "trigger": "logout",
+      "expected": "violation",
+      "source": "CVE-2026-73180: after a post-handshake session-ID change, the WebSocket is not closed when the HTTP session ends (affected <= 9.0.120). image sha256:9b52503f863da58146f489862f55b3cdb31297e33a104a61e1edf5bc0e82b148"
+    },
+    {
+      "target": "tomcat",
+      "version": "9.0.121",
+      "trigger": "logout",
+      "expected": "pass",
+      "source": "CVE-2026-73180 fixed in 9.0.121 (socket closed when the session ends). image sha256:a6e0b8c66aed9e9b511edc1064bf7150c7ba582b04e3e110be7bb32e3c725864"
     }
   ]
 }
