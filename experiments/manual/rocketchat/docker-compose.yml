@@ -6,21 +6,22 @@
 
 services:
   mongodb:
-    image: bitnami/mongodb:6.0
-    environment:
-      MONGODB_REPLICA_SET_MODE: primary
-      MONGODB_REPLICA_SET_NAME: rs0
-      MONGODB_PORT_NUMBER: "27017"
-      MONGODB_INITIAL_PRIMARY_HOST: mongodb
-      MONGODB_INITIAL_PRIMARY_PORT_NUMBER: "27017"
-      MONGODB_ADVERTISED_HOSTNAME: mongodb
-      ALLOW_EMPTY_PASSWORD: "yes"
+    image: mongo:6.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    healthcheck:
+      # Initialize the single-node replica set on first boot; idempotent afterwards.
+      test: ["CMD", "mongosh", "--quiet", "--eval",
+             "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongodb:27017'}]}).ok }"]
+      interval: 5s
+      timeout: 10s
+      retries: 40
     restart: "no"
 
   rocketchat:
     image: rocketchat/rocket.chat:${RC_VERSION:-7.13.7}
     depends_on:
-      - mongodb
+      mongodb:
+        condition: service_healthy
     environment:
       MONGO_URL: "mongodb://mongodb:27017/rocketchat?replicaSet=rs0"
       MONGO_OPLOG_URL: "mongodb://mongodb:27017/local?replicaSet=rs0"
@@ -31,6 +32,8 @@ services:
       ADMIN_EMAIL: admin@example.com
       ADMIN_PASS: ${REVOBENCH_PW_RC_ADMIN}
       OVERWRITE_SETTING_Show_Setup_Wizard: completed
+      # Disable 2FA (email TOTP is on by default and blocks scripted logins). Lab-only.
+      OVERWRITE_SETTING_Accounts_TwoFactorAuthentication_Enabled: "false"
     ports:
       - "3000:3000"
     restart: "no"
