@@ -4,6 +4,8 @@ ARG TOMCAT_TAG=9.0.120-jdk17
 FROM tomcat:${TOMCAT_TAG}
 
 COPY app/web.xml /usr/local/tomcat/webapps/app/WEB-INF/web.xml
+COPY app/login.html /usr/local/tomcat/webapps/app/login.html
+COPY app/error.html /usr/local/tomcat/webapps/app/error.html
 COPY app/src /tmp/src
 RUN javac -cp "/usr/local/tomcat/lib/servlet-api.jar:/usr/local/tomcat/lib/websocket-api.jar" \
       -d /usr/local/tomcat/webapps/app/WEB-INF/classes /tmp/src/*.java
