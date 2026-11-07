@@ -1,0 +1,19 @@
+{
+  "policy_id": "rocketchat_user_deactivation",
+  "version": "1.0",
+  "description": "After users.deactivateIdle on the subject, their old login token must be rejected over HTTP (Rocket.Chat CVE-2026-45757). HTTP-only; no WebSocket requirements.",
+  "subject": "rahul",
+  "control_subject": "anita",
+  "resource": "rocketchat:login-token",
+  "trigger": "user_deactivation",
+  "channels": ["http"],
+  "mode": "no_grace",
+  "grace_ms": null,
+  "expected_after": ["deny_http_read"],
+  "in_flight_rule": "inconclusive",
+  "probe": {
+    "timeout_ms": 500,
+    "repeats": 2,
+    "interval_ms": 500
+  }
+}

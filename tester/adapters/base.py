@@ -66,13 +66,20 @@ class TargetAdapter(ABC):
         """Make the subject authorized again (idempotent). No-op where a fresh login suffices."""
 
     @abstractmethod
-    async def read_protected(self, session: Session) -> int:
-        """Read the protected resource over plain HTTP; return the status code."""
+    async def read_protected(self, session: Session) -> tuple[int, bool | None]:
+        """Read the protected resource over plain HTTP; return (status_code, denied).
+        `denied=True` lets an adapter report a semantic denial that a bare status code misses
+        (e.g. Tomcat FORM auth serving the login PAGE with HTTP 200 for unauthenticated reads).
+        `denied=None` means "no semantic signal; judge by status_code alone"."""
 
     @abstractmethod
     async def try_reopen_stream(self, old_session: Session) -> str:
         """Attempt a fresh subscribe with `old_session`. Returns one of:
         "subscribed" | "forbidden" | "unauthenticated" | "error"."""
+
+    def revoke_endpoint_for(self, trigger: str) -> str | None:
+        """The exact HTTP endpoint path used by revoke(trigger, ...), recorded in evidence."""
+        return None
 
     @abstractmethod
     def roles_invalidated_by(self, trigger: str) -> set[str]:

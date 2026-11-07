@@ -32,6 +32,9 @@ def build(
     subject_gets: set[int] = frozenset(),
     control_misses: set[int] = frozenset(),
     http_status: int | None = 403,
+    http_denied: bool | None = None,         # adapter-reported denial flag on the subject's read
+    control_http_status: int | None = 200,   # control's read after the deadline (default: succeeds)
+    control_http_denied: bool | None = None,
     reconnect: str = "forbidden",
     subject_closed_at_ms: float | None = None,
     in_flight: bool = False,
@@ -72,7 +75,11 @@ def build(
         add("websocket", subj, "ws_closed", subject_closed_at_ms, close_code=4403)
     add("websocket", subj, "ws_listen_end", end, still_open=subject_closed_at_ms is None)
     add("websocket", ctrl, "ws_listen_end", end, still_open=True)
-    add("http", subj, "http_read_after", end + 1, status_code=http_status, error=None)
+    add("http", subj, "http_read_after", end + 1,
+        status_code=http_status, error=None, denied=http_denied)
+    # Control's HTTP read after the deadline (fed to the oracle's control rule).
+    add("http", ctrl, "http_read_after", end + 1,
+        status_code=control_http_status, error=None, denied=control_http_denied)
     add("websocket", subj, "ws_reconnect", end + 2, result=reconnect, close_code=4403)
     return run
 
@@ -194,3 +201,51 @@ def test_close_ws_in_time_pass_and_still_open_violation():
     p = make_policy(mode="lifecycle_close", expected_after=["close_ws"])
     assert judge(build(p, subject_closed_at_ms=10), p).overall == "PASS"
     assert judge(build(p), p).overall == "VIOLATION"
+
+
+# --- deny_http_read: new control rule -----------------------------------------------------
+
+def _http_policy() -> Policy:
+    """HTTP-only policy (deny_http_read is the only requirement) - matches rocketchat_user_deactivation."""
+    return make_policy(channels=["http"], expected_after=["deny_http_read"])
+
+
+def test_deny_http_read_subject_denied_control_ok_is_pass():
+    p = _http_policy()
+    j = judge(build(p, http_status=401, control_http_status=200), p)
+    assert finding(j, "deny_http_read").verdict == "PASS"
+
+
+def test_deny_http_read_control_denied_is_test_error():
+    """Control also denied -> environment broken, subject denial proves nothing."""
+    p = _http_policy()
+    j = judge(build(p, http_status=401, control_http_status=401), p)
+    assert finding(j, "deny_http_read").verdict == "TEST_ERROR"
+    assert "control_failed" in finding(j, "deny_http_read").reason
+
+
+def test_deny_http_read_control_500_is_test_error():
+    p = _http_policy()
+    j = judge(build(p, http_status=403, control_http_status=500), p)
+    assert finding(j, "deny_http_read").verdict == "TEST_ERROR"
+
+
+def test_deny_http_read_adapter_denied_flag_pass():
+    """Adapter reports denied=True (e.g. FORM login-page body) even on status 200 -> PASS."""
+    p = _http_policy()
+    j = judge(build(p, http_status=200, http_denied=True, control_http_status=200), p)
+    assert finding(j, "deny_http_read").verdict == "PASS"
+
+
+def test_deny_http_read_control_denied_flag_is_test_error():
+    """Control reports denied=True (FORM page) -> environment broken even with status 200."""
+    p = _http_policy()
+    j = judge(build(p, http_status=401,
+                    control_http_status=200, control_http_denied=True), p)
+    assert finding(j, "deny_http_read").verdict == "TEST_ERROR"
+
+
+def test_deny_http_read_subject_200_is_violation():
+    p = _http_policy()
+    j = judge(build(p, http_status=200, control_http_status=200), p)
+    assert finding(j, "deny_http_read").verdict == "VIOLATION"

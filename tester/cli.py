@@ -12,14 +12,14 @@ import re
 import sys
 from collections import Counter
 
-from tester.adapters import LabAdapter, MattermostAdapter
+from tester.adapters import LabAdapter, MattermostAdapter, RocketChatAdapter, TomcatAdapter
 from tester.evidence import append_jsonl, load_jsonl, make_record
 from tester.policy import Policy, load_policy
 from tester.rejudge import changed, rejudge
 from tester.scenarios import LAB_ADMIN, lab_password, run_revoke
 from tester.summary import VERDICTS, format_interval, format_table, summarize
 
-ADAPTERS = ("lab", "mattermost")
+ADAPTERS = ("lab", "mattermost", "rocketchat", "tomcat")
 EXIT_ALL_HARNESS_ERRORS = 2
 
 
@@ -28,15 +28,27 @@ def password_for(username: str) -> str:
     return os.environ.get(var) or lab_password(username)
 
 
+def _load_config(args):
+    if not args.target_config:
+        raise SystemExit(f"--target-config is required for --adapter {args.adapter}")
+    import json
+    from pathlib import Path
+    return json.loads(Path(args.target_config).read_text(encoding="utf-8"))
+
+
 def build_adapter(args, policy, secrets: list[str]):
     """Returns (adapter, admin_username, target_url) for this run."""
     if args.adapter == "mattermost":
-        if not args.target_config:
-            raise SystemExit("--target-config is required for --adapter mattermost")
-        import json
-        from pathlib import Path
-        cfg = json.loads(Path(args.target_config).read_text(encoding="utf-8"))
+        cfg = _load_config(args)
         adapter = MattermostAdapter(cfg, password_for=password_for, secrets_sink=secrets)
+        return adapter, cfg["usernames"]["admin"], cfg["base_url"]
+    if args.adapter == "tomcat":
+        cfg = _load_config(args)
+        adapter = TomcatAdapter(cfg, password_for=password_for, secrets_sink=secrets)
+        return adapter, cfg["usernames"]["admin"], cfg["base_url"]
+    if args.adapter == "rocketchat":
+        cfg = _load_config(args)
+        adapter = RocketChatAdapter(cfg, password_for=password_for, secrets_sink=secrets)
         return adapter, cfg["usernames"]["admin"], cfg["base_url"]
     if not args.target_url:
         raise SystemExit("--target-url is required for --adapter lab")

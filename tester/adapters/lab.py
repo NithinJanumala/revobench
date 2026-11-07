@@ -111,8 +111,15 @@ class LabAdapter(TargetAdapter):
     async def publish(self, admin_session: Session, body: str) -> dict:
         return await self._http.publish(admin_session.token, self._project, body)
 
-    async def read_protected(self, session: Session) -> int:
-        return await self._http.read_document(session.token, self._project)
+    async def read_protected(self, session: Session) -> tuple[int, bool | None]:
+        return await self._http.read_document(session.token, self._project), None
+
+    def revoke_endpoint_for(self, trigger: str) -> str | None:
+        if trigger == "membership_removal":
+            return f"/admin/projects/{self._project}/revoke"
+        if trigger == "session_revocation":
+            return "/admin/users/{username}/revoke-sessions"
+        return None
 
     async def revoke(self, trigger: str, subject_session: Session) -> None:
         admin = await self._admin()

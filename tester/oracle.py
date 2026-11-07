@@ -205,10 +205,29 @@ def _deny_http_read(a: _Analysis) -> Finding:
     status = o.detail.get("status_code")
     if o.t_mono_ns <= a.deadline:
         return _finding(req, "INCONCLUSIVE", "the HTTP read was sent before the deadline", [i])
-    if status in DENIED_HTTP:
-        return _finding(req, "PASS", f"HTTP read after the deadline was denied ({status})", [i])
-    if status == 200:
-        return _finding(req, "VIOLATION", "HTTP read after the deadline returned 200", [i])
+
+    # HTTP CONTROL: if the control user also read after the deadline, it MUST succeed.
+    # Denial for the control means the environment is broken (server down, misconfig, etc.),
+    # so a subject denial proves nothing -> TEST_ERROR.
+    ci = a.one("http_read_after", a.ctrl)
+    if ci is not None:
+        co = a.obs[ci]
+        c_status = co.detail.get("status_code")
+        c_denied = co.detail.get("denied")  # adapter may report a boolean (FORM-page detection)
+        c_ok = (c_status == 200 and c_denied is not True)
+        if not c_ok:
+            return _finding(req, "TEST_ERROR",
+                            f"control_failed: control HTTP read after the deadline was not successful "
+                            f"(status={c_status} denied={c_denied}); subject denial proves nothing",
+                            [ci, i])
+
+    denied_flag = o.detail.get("denied")  # adapter-reported denial (e.g. FORM login page body)
+    if denied_flag is True or status in DENIED_HTTP:
+        return _finding(req, "PASS",
+                        f"HTTP read after the deadline was denied (status={status} denied={denied_flag})",
+                        [i])
+    if status == 200:  # and not denied
+        return _finding(req, "VIOLATION", "HTTP read after the deadline returned 200 (access allowed)", [i])
     what = status if status is not None else o.detail.get("error") or "no response"
     return _finding(req, "INCONCLUSIVE", f"HTTP read after the deadline gave {what}", [i])
 

@@ -15,4 +15,5 @@ services:
     environment:
       REVOBENCH_PW_RAHUL: ${REVOBENCH_PW_RAHUL}
       REVOBENCH_PW_ANITA: ${REVOBENCH_PW_ANITA}
+      REVOBENCH_PW_PRIYA: ${REVOBENCH_PW_PRIYA}
     restart: "no"

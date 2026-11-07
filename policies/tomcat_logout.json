@@ -1,0 +1,19 @@
+{
+  "policy_id": "tomcat_logout",
+  "version": "1.0",
+  "description": "After changeSessionId + logout, the subject's live WebSocket must be closed and no post-logout HTTP read may succeed (Apache Tomcat CVE-2026-73180). 10 s probe train.",
+  "subject": "rahul",
+  "control_subject": "anita",
+  "resource": "project:tomcat-app",
+  "trigger": "logout",
+  "channels": ["http", "websocket"],
+  "mode": "no_grace",
+  "grace_ms": null,
+  "expected_after": ["deny_http_read", "no_new_ws_delivery", "deny_ws_reconnect"],
+  "in_flight_rule": "inconclusive",
+  "probe": {
+    "timeout_ms": 2000,
+    "repeats": 10,
+    "interval_ms": 1000
+  }
+}

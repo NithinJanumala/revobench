@@ -211,11 +211,18 @@ class MattermostAdapter(TargetAdapter):
         r.raise_for_status()
         return {"msg_id": r.json().get("id")}
 
-    async def read_protected(self, session: Session) -> int:
+    async def read_protected(self, session: Session) -> tuple[int, bool | None]:
         cid = await self._cid()
         r = await self._http.get(f"/api/v4/channels/{cid}/posts", params={"per_page": 1},
                                  headers=self._auth(session.token))
-        return r.status_code
+        return r.status_code, None
+
+    def revoke_endpoint_for(self, trigger: str) -> str | None:
+        if trigger == GLOBAL:
+            return "/api/v4/users/sessions/revoke/all"
+        if trigger == PER_USER:
+            return "/api/v4/users/{user_id}/sessions/revoke/all"
+        return None
 
     async def revoke(self, trigger: str, subject_session: Session) -> None:
         admin = await self._admin()

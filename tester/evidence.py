@@ -32,6 +32,9 @@ ALLOWED_DETAIL_KEYS = {
     "status_code", "error", "result", "close_code", "target", "kind", "type", "k", "nonce",
     "msg_id", "op_id", "committed", "nonce_seen", "messages_in_window", "still_open",
     "sent_mono_ns", "t_publish_resp", "t_resp",
+    # New per-check details:
+    "denied",    # adapter-reported HTTP denial (e.g. Tomcat FORM login page body)
+    "endpoint",  # exact HTTP path used by revoke (R-level provenance for the evidence)
 }
 # Never allowed in a saved record, whatever the values are.
 FORBIDDEN_MARKERS = ("Bearer ", '"token":', '"password":', '"authorization":')
@@ -111,8 +114,16 @@ def _clean(value: Any, roles: dict[str, str]) -> Any:
 
 
 def redact(run: ScenarioRun, policy: Policy, admin: str) -> tuple[ScenarioRun, Policy]:
-    """Replace identities by roles and keep only allow-listed observation fields."""
-    roles = {policy.subject: "subject", policy.control_subject: "control", admin: "admin"}
+    """Replace identities by roles and keep only allow-listed observation fields.
+
+    Role->username mapping: prefer run.role_identities (populated by the scenario with the
+    adapter's actual identities, which may be dynamic) and fall back to the policy + admin.
+    """
+    if run.role_identities and len(set(run.role_identities.values())) == 3:
+        ri = run.role_identities
+        roles = {ri["subject"]: "subject", ri["control"]: "control", ri["admin"]: "admin"}
+    else:
+        roles = {policy.subject: "subject", policy.control_subject: "control", admin: "admin"}
 
     data = policy.model_dump(mode="json")
     data["subject"], data["control_subject"] = "subject", "control"
@@ -136,6 +147,8 @@ def redact(run: ScenarioRun, policy: Policy, admin: str) -> tuple[ScenarioRun, P
         target_label=run.target_label, scenario_id=run.scenario_id,
         observations=observations,
         harness_error=_clean(run.harness_error, roles),
+        # Redacted record: identities are role-only; wipe the dynamic mapping.
+        role_identities={r: r for r in ("subject", "control", "admin")},
     )
     return red_run, red_policy
 
@@ -168,7 +181,11 @@ def make_record(
         environment=environment or capture_environment(),
         run=red_run, judgement=judge_fn(red_run, red_policy),
     )
-    names = [policy.subject, policy.control_subject, admin]
+    # Use the ACTUAL identities from the run when the scenario recorded them, else policy+admin.
+    if run.role_identities and len(set(run.role_identities.values())) == 3:
+        names = [run.role_identities[r] for r in ("subject", "control", "admin")]
+    else:
+        names = [policy.subject, policy.control_subject, admin]
     assert_no_secrets(record.model_dump_json(), secrets,
                       identities=[n for n in names if n not in ROLES])  # "admin" may be a real name
     return record

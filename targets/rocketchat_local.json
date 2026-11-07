@@ -1,0 +1,9 @@
+{
+  "base_url": "http://localhost:3000",
+  "usernames": {
+    "subject": "subj",
+    "control": "anita",
+    "admin": "admin"
+  },
+  "_note": "subject = per-run 'subj_<nonce>' in built-in role 'user' (what deactivateIdle targets). control = anita, auto-created on first use in role 'admin' so deactivateIdle(role=user) spares her. admin = the bootstrap Rocket.Chat admin. Passwords: subject=REVOBENCH_PW_RC_SUBJECT, control=REVOBENCH_PW_RC_CONTROL, admin=REVOBENCH_PW_RC_ADMIN."
+}

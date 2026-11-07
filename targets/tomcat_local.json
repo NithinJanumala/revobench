@@ -1,0 +1,9 @@
+{
+  "base_url": "http://localhost:8080",
+  "usernames": {
+    "subject": "rahul",
+    "control": "anita",
+    "admin": "priya"
+  },
+  "_note": "Passwords from REVOBENCH_PW_<USERNAME>. Three distinct realm users so evidence redaction can map each to a unique role (subject/control/admin); /app/publish is open so admin just needs any valid login."
+}
