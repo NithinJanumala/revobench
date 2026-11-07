@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
+         version="4.0">
+
+  <!-- Container-managed authentication. The WebSocket and the session servlets are protected,
+       so the WS handshake carries a real principal (getUserPrincipal() != null) and Tomcat
+       tracks the socket as an AUTHENTICATED session - the only path on which it closes the
+       socket when the HTTP session ends. CVE-2026-73180 breaks that close after changeSessionId.
+       /publish is intentionally open (lab-only admin broadcast). -->
+  <security-constraint>
+    <web-resource-collection>
+      <web-resource-name>authenticated</web-resource-name>
+      <url-pattern>/stream</url-pattern>
+      <url-pattern>/whoami</url-pattern>
+      <url-pattern>/change-session</url-pattern>
+      <url-pattern>/logout</url-pattern>
+    </web-resource-collection>
+    <auth-constraint>
+      <role-name>user</role-name>
+    </auth-constraint>
+  </security-constraint>
+
+  <login-config>
+    <auth-method>BASIC</auth-method>
+    <realm-name>revobench</realm-name>
+  </login-config>
+
+  <security-role>
+    <role-name>user</role-name>
+  </security-role>
+</web-app>
