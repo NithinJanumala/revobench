@@ -12,19 +12,39 @@ import re
 import sys
 from collections import Counter
 
+from tester.adapters import LabAdapter, MattermostAdapter
 from tester.evidence import append_jsonl, load_jsonl, make_record
 from tester.policy import Policy, load_policy
 from tester.rejudge import changed, rejudge
-from tester.scenarios import LAB_ADMIN, lab_password, run_revoke_membership, run_revoke_sessions
+from tester.scenarios import LAB_ADMIN, lab_password, run_revoke
 from tester.summary import VERDICTS, format_interval, format_table, summarize
 
-SCENARIOS = {"revoke_membership": run_revoke_membership, "revoke_sessions": run_revoke_sessions}
+ADAPTERS = ("lab", "mattermost")
 EXIT_ALL_HARNESS_ERRORS = 2
 
 
 def password_for(username: str) -> str:
     var = "REVOBENCH_PW_" + re.sub(r"[^A-Za-z0-9]", "_", username).upper()
     return os.environ.get(var) or lab_password(username)
+
+
+def build_adapter(args, policy, secrets: list[str]):
+    """Returns (adapter, admin_username, target_url) for this run."""
+    if args.adapter == "mattermost":
+        if not args.target_config:
+            raise SystemExit("--target-config is required for --adapter mattermost")
+        import json
+        from pathlib import Path
+        cfg = json.loads(Path(args.target_config).read_text(encoding="utf-8"))
+        adapter = MattermostAdapter(cfg, password_for=password_for, secrets_sink=secrets)
+        return adapter, cfg["usernames"]["admin"], cfg["base_url"]
+    if not args.target_url:
+        raise SystemExit("--target-url is required for --adapter lab")
+    admin = args.admin or LAB_ADMIN
+    adapter = LabAdapter(args.target_url, subject=policy.subject, control=policy.control_subject,
+                         admin=admin, resource=policy.resource, password_for=password_for,
+                         secrets_sink=secrets)
+    return adapter, admin, args.target_url
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -34,17 +54,14 @@ def cmd_run(args: argparse.Namespace) -> int:
         data["subject"] = args.subject or data["subject"]
         data["control_subject"] = args.control or data["control_subject"]
         policy = Policy.model_validate(data)
-    scenario = SCENARIOS[args.scenario]
 
     verdicts: Counter[str] = Counter()
     harness_errors = 0
     for n in range(1, args.repeats + 1):
         secrets: list[str] = []
-        run = asyncio.run(scenario(
-            args.target_url, policy, args.target_label,
-            admin=args.admin, password_for=password_for, secrets_sink=secrets,
-        ))
-        record = make_record(run, policy, admin=args.admin, target_url=args.target_url,
+        adapter, admin, target_url = build_adapter(args, policy, secrets)
+        run = asyncio.run(run_revoke(adapter, policy, args.target_label))
+        record = make_record(run, policy, admin=admin, target_url=target_url,
                              target_label=args.target_label, secrets=secrets)
         append_jsonl(args.out, record, secrets=secrets)
 
@@ -81,14 +98,18 @@ def build_parser() -> argparse.ArgumentParser:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    run = sub.add_parser("run", help="run a scenario N times and append evidence")
+    run = sub.add_parser("run", help="run the policy's trigger N times and append evidence")
     run.add_argument("--policy", required=True, help="policy JSON file")
-    run.add_argument("--target-url", required=True, help="e.g. http://127.0.0.1:8000")
-    run.add_argument("--target-label", required=True, help="e.g. lab:vuln_stale_cache")
-    run.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
+    run.add_argument("--adapter", choices=sorted(ADAPTERS), default="lab",
+                     help="system under test (default: lab)")
+    run.add_argument("--target-url", help="lab adapter: e.g. http://127.0.0.1:8000")
+    run.add_argument("--target-config", help="mattermost adapter: JSON config (e.g. targets/mattermost_local.json)")
+    run.add_argument("--target-label", required=True, help="e.g. mattermost:10.11.17")
+    run.add_argument("--scenario", choices=("revoke_membership", "revoke_sessions"),
+                     help="accepted for backward compatibility; the trigger comes from the policy")
     run.add_argument("--repeats", type=int, default=1)
     run.add_argument("--out", required=True, help="evidence file (.jsonl), appended to")
-    run.add_argument("--admin", default=LAB_ADMIN, help="admin username")
+    run.add_argument("--admin", default=None, help="lab admin username (default: priya)")
     run.add_argument("--subject", help="override policy.subject")
     run.add_argument("--control", help="override policy.control_subject")
     run.set_defaults(func=cmd_run)

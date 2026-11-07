@@ -34,6 +34,9 @@ class HttpClient:
     async def __aexit__(self, *exc: object) -> None:
         await self._http.aclose()
 
+    async def aclose(self) -> None:
+        await self._http.aclose()
+
     @staticmethod
     def _auth(token: str) -> dict:
         return {"Authorization": f"Bearer {token}"}

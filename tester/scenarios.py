@@ -1,51 +1,46 @@
-"""Scenarios: drive a target through a revocation and RECORD what happens. No verdicts here.
+"""Scenarios: drive a TargetAdapter through a revocation and RECORD what happens. No verdicts.
 
-Black-box rule: only the target's public HTTP/WebSocket behaviour is used. Server-side
-instrumentation in the response bodies is deliberately ignored. All times are tester-side
+The engine is generic: `run_revoke(adapter, policy, target_label)` speaks only the adapter
+vocabulary, so the same steps run against the lab app or Mattermost. All times are tester-side
 now_ns() readings.
 
-Observation events produced (subject = whose action/socket):
+Observation events (subject = whose action/socket, by username):
   login, setup_membership, ws_subscribe, pre_probe_publish, pre_probe_result, http_read_before,
   revoke_ack (t = when the revoke response arrived = R_ack),
+  admin_relogin / ws_resubscribe (only when the trigger also killed those roles' sessions),
   probe_publish (t = send time; detail k, nonce, t_publish_resp),
-  ws_message (t = receive time; detail kind/k/nonce/msg_id) for every message after R_ack,
-  ws_closed (t = when the close was noticed; detail close_code),
-  ws_listen_end (detail still_open),
+  ws_message (t = receive time; detail kind/k/nonce) for every post after R_ack,
+  ws_closed (t = when the close was noticed; close_code), ws_listen_end (still_open),
   http_read_after, ws_reconnect (t = send time, both after the grace deadline).
 """
 
 import asyncio
 import secrets
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from typing import Any
 
-import httpx
-
-from tester.clients import HttpClient, Received, WsClient, now_ns
+from tester.adapters.base import Stream, TargetAdapter
+from tester.adapters.lab import LabAdapter, lab_password  # noqa: F401 (re-exported for the CLI)
+from tester.clients import Received, now_ns
 from tester.observe import Observation, ScenarioRun
 from tester.policy import Policy, policy_hash
 
-# Lab conventions for identities the policy doesn't name. Overridable per call.
 LAB_ADMIN = "priya"
-
-SCENARIO_TRIGGER = {
-    "revoke_membership": "membership_removal",
-    "revoke_sessions": "session_revocation",
-}
-
 LISTEN_CHUNK_MS = 50  # listeners wake up this often to check whether to stop
-
-
-def lab_password(username: str) -> str:
-    return f"pass-{username}"
 
 
 class SetupFailed(Exception):
     """The scenario's preconditions didn't hold, so its later observations would mean nothing."""
 
 
-# revoke(http, admin_token, project_id, subject) -> ack json
-RevokeFn = Callable[[HttpClient, str, str, str], Awaitable[dict]]
+# --- lab convenience wrappers (keep the base_url API used by existing tests and the CLI) ----
+
+def _mismatch(policy: Policy, target_label: str, expected: str, which: str) -> ScenarioRun:
+    run = ScenarioRun(policy_id=policy.policy_id, policy_hash=policy_hash(policy),
+                      target_label=target_label, scenario_id=policy.trigger)
+    run.harness_error = (f"policy_scenario_mismatch: policy trigger {policy.trigger!r}, "
+                         f"{which} needs {expected!r}")
+    return run
 
 
 async def run_revoke_membership(
@@ -53,11 +48,12 @@ async def run_revoke_membership(
     admin: str = LAB_ADMIN, password_for: Callable[[str], str] = lab_password,
     secrets_sink: list[str] | None = None,
 ) -> ScenarioRun:
-    async def revoke(http: HttpClient, admin_token: str, project: str, subject: str) -> dict:
-        return await http.revoke_membership(admin_token, project, subject)
-
-    return await _run(base_url, policy, target_label, "revoke_membership", revoke,
-                      admin, password_for, secrets_sink)
+    if policy.trigger != "membership_removal":
+        return _mismatch(policy, target_label, "membership_removal", "run_revoke_membership")
+    adapter = LabAdapter(base_url, subject=policy.subject, control=policy.control_subject,
+                         admin=admin, resource=policy.resource, password_for=password_for,
+                         secrets_sink=secrets_sink)
+    return await run_revoke(adapter, policy, target_label)
 
 
 async def run_revoke_sessions(
@@ -65,37 +61,15 @@ async def run_revoke_sessions(
     admin: str = LAB_ADMIN, password_for: Callable[[str], str] = lab_password,
     secrets_sink: list[str] | None = None,
 ) -> ScenarioRun:
-    async def revoke(http: HttpClient, admin_token: str, project: str, subject: str) -> dict:
-        return await http.revoke_sessions(admin_token, subject)
-
-    return await _run(base_url, policy, target_label, "revoke_sessions", revoke,
-                      admin, password_for, secrets_sink)
+    if policy.trigger != "session_revocation":
+        return _mismatch(policy, target_label, "session_revocation", "run_revoke_sessions")
+    adapter = LabAdapter(base_url, subject=policy.subject, control=policy.control_subject,
+                         admin=admin, resource=policy.resource, password_for=password_for,
+                         secrets_sink=secrets_sink)
+    return await run_revoke(adapter, policy, target_label)
 
 
 # --- helpers ---------------------------------------------------------------------------
-
-def _project_id(resource: str) -> str:
-    prefix = "project:"
-    if not resource.startswith(prefix) or len(resource) == len(prefix):
-        raise ValueError(f"resource must look like 'project:<id>', got {resource!r}")
-    return resource[len(prefix):]
-
-
-def _ws_url(base_url: str, project: str) -> str:
-    return base_url.replace("https://", "wss://").replace("http://", "ws://") + \
-        f"/projects/{project}/stream"
-
-
-def parse_body(body: Any) -> dict:
-    """'probe:<k>:<nonce>' -> {kind: probe, k, nonce}; 'pre:<nonce>' -> {kind: pre, nonce}."""
-    if isinstance(body, str):
-        parts = body.split(":")
-        if len(parts) == 3 and parts[0] == "probe" and parts[1].isdigit():
-            return {"kind": "probe", "k": int(parts[1]), "nonce": parts[2]}
-        if len(parts) == 2 and parts[0] == "pre":
-            return {"kind": "pre", "k": None, "nonce": parts[1]}
-    return {"kind": "other", "k": None, "nonce": None}
-
 
 async def _sleep_until(t_ns: int) -> None:
     delay_ns = t_ns - now_ns()
@@ -103,187 +77,190 @@ async def _sleep_until(t_ns: int) -> None:
         await asyncio.sleep(delay_ns / 1e9)
 
 
-async def _watch(ws: WsClient, body: str, timeout_ms: int) -> tuple[Received | None, list[Received]]:
-    """Listen up to timeout_ms for a message whose body == body. Returns (hit or None, all msgs)."""
-    def is_hit(m: Any) -> bool:
-        return isinstance(m, dict) and m.get("body") == body
+async def _watch(adapter: TargetAdapter, stream: Stream, nonce: str, timeout_ms: int):
+    """Listen up to timeout_ms for a message carrying `nonce`. Returns (hit or None, all msgs)."""
+    def is_hit(raw: Any) -> bool:
+        return adapter.extract_nonce(raw) == nonce
 
-    msgs = await ws.receive_until(is_hit, timeout_ms)
+    msgs = await stream.receive_until(is_hit, timeout_ms)
     return next((r for r in msgs if is_hit(r.data)), None), msgs
 
 
-async def _listen(ws: WsClient, stop: dict[str, int | None]) -> list[Received]:
-    """Receive continuously until stop["t"] (set later) has passed or the socket closes."""
+async def _listen(stream: Stream, stop: dict[str, int | None]) -> list[Received]:
+    """Receive continuously until stop["t"] (set later) has passed or the stream closes."""
     got: list[Received] = []
-    while not ws.closed:
+    while not stream.closed:
         end = stop["t"]
         now = now_ns()
         if end is not None and now >= end:
             break
         chunk_ms = LISTEN_CHUNK_MS if end is None else min(LISTEN_CHUNK_MS, (end - now) / 1e6)
-        got += await ws.receive_until(lambda m: False, chunk_ms)
+        got += await stream.receive_until(lambda m: False, chunk_ms)
     return got
 
 
-# --- the scenario ------------------------------------------------------------------------
+# --- the generic scenario engine ---------------------------------------------------------
 
-async def _run(
-    base_url: str, policy: Policy, target_label: str, scenario_id: str,
-    revoke: RevokeFn, admin: str, password_for: Callable[[str], str],
-    secrets_sink: list[str] | None = None,
-) -> ScenarioRun:
-    """secrets_sink: if given, every password and token used is appended to it, so the
-    evidence writer can prove none of them leaked into a saved record."""
-    sink = secrets_sink if secrets_sink is not None else []
-    run = ScenarioRun(
-        policy_id=policy.policy_id, policy_hash=policy_hash(policy),
-        target_label=target_label, scenario_id=scenario_id,
-    )
+async def run_revoke(adapter: TargetAdapter, policy: Policy, target_label: str) -> ScenarioRun:
+    """Drive `adapter` through policy.trigger and return the recorded ScenarioRun.
+    Secrets are captured by the adapter's own sink (passed at construction)."""
+    trigger = policy.trigger
+    run = ScenarioRun(policy_id=policy.policy_id, policy_hash=policy_hash(policy),
+                      target_label=target_label, scenario_id=trigger)
 
     def obs(channel: str, subject: str, event: str, t: int | None = None, **detail: Any) -> None:
         run.observations.append(Observation(
-            scenario_id=scenario_id, channel=channel, subject=subject, event=event,
+            scenario_id=trigger, channel=channel, subject=subject, event=event,
             t_mono_ns=t if t is not None else now_ns(), detail=detail,
         ))
 
-    expected_trigger = SCENARIO_TRIGGER[scenario_id]
-    if policy.trigger != expected_trigger:
-        run.harness_error = (
-            f"policy_scenario_mismatch: policy trigger {policy.trigger!r}, "
-            f"scenario {scenario_id!r} needs {expected_trigger!r}"
-        )
+    if trigger not in adapter.supported_triggers():
+        run.harness_error = (f"unsupported_trigger: {trigger!r} not in "
+                             f"{sorted(adapter.supported_triggers())}")
         return run
 
-    sockets: list[WsClient] = []
+    timeout_ms = policy.probe.timeout_ms
+    interval_ns = policy.probe.interval_ms * 1_000_000
+    streams: dict[str, Stream] = {}
     try:
-        project = _project_id(policy.resource)
+        # a. log everyone in (slow auth happens here, before any timing matters)
+        sessions = {role: await adapter.login(role) for role in ("subject", "control", "admin")}
+        for role in ("subject", "control", "admin"):
+            obs("http", sessions[role].username, "login", status_code=200)
+
+        # The oracle keys observations by the policy's usernames; make sure they line up.
+        if (sessions["subject"].username != policy.subject
+                or sessions["control"].username != policy.control_subject):
+            raise SetupFailed("adapter role identities do not match the policy's subject/control")
         subj, ctrl = policy.subject, policy.control_subject
-        timeout_ms = policy.probe.timeout_ms
-        interval_ns = policy.probe.interval_ms * 1_000_000
-        ws_url = _ws_url(base_url, project)
 
-        async with HttpClient(base_url) as http:
-            # a. log everyone in (slow password hashing happens here, before any timing matters)
-            tokens: dict[str, str] = {}
-            for user in (subj, ctrl, admin):
-                password = password_for(user)
-                sink.append(password)
-                tokens[user] = await http.login(user, password)
-                sink.append(tokens[user])
-                obs("http", user, "login", status_code=200)
+        # a2. SETUP: make sure the subject is authorized (idempotent; no-op for session triggers)
+        await adapter.restore(sessions["subject"])
+        obs("http", sessions["admin"].username, "setup_membership", target=subj, status_code=200)
 
-            # a2. SETUP: make sure the subject is a member (an earlier run may have removed it)
-            status = await http.add_member(tokens[admin], project, subj)
-            obs("http", admin, "setup_membership", target=subj, status_code=status)
-            if status not in (200, 409):  # 409 = already a member
-                raise SetupFailed(f"could not ensure {subj} is a member: {status}")
-
-            # b. subject + control open sockets and subscribe
-            ws: dict[str, WsClient] = {}
-            for user in (subj, ctrl):
-                client = WsClient(ws_url)
-                sockets.append(client)
-                await client.connect(timeout_ms)
-                await client.auth(tokens[user])
-                result = await client.subscribe(timeout_ms)
-                obs("websocket", user, "ws_subscribe", result=result, close_code=client.close_code)
-                if result != "subscribed":
-                    raise SetupFailed(f"{user} could not subscribe: {result}")
-                ws[user] = client
-
-            # c. PRE-PROBE: prove the channel works for both before revoking anything
-            nonce = secrets.token_hex(8)
-            t_sent = now_ns()
-            pre = await http.publish(tokens[admin], project, f"pre:{nonce}")
-            obs("http", admin, "pre_probe_publish", t=t_sent, nonce=nonce,
-                msg_id=pre.get("msg_id"), t_publish_resp=now_ns())
-            pre_results = await asyncio.gather(
-                *(_watch(ws[u], f"pre:{nonce}", timeout_ms) for u in (subj, ctrl))
-            )
-            missing = []
-            for user, (hit, msgs) in zip((subj, ctrl), pre_results):
-                obs("websocket", user, "pre_probe_result", t=hit.t_mono_ns if hit else None,
-                    nonce_seen=hit is not None, close_code=ws[user].close_code,
-                    messages_in_window=len(msgs))
-                if hit is None:
-                    missing.append(user)
-            if missing:
-                raise SetupFailed(f"pre-probe not received by {missing}")
-
-            # d. subject can read over HTTP before revocation
-            status = await http.read_document(tokens[subj], project)
-            obs("http", subj, "http_read_before", status_code=status)
-            if status != 200:
-                raise SetupFailed(f"{subj} HTTP read before revoke returned {status}")
-
-            # e. revoke IMMEDIATELY (no sleep since c): R_ack = when the 200 arrives
-            t_sent = now_ns()
-            ack = await revoke(http, tokens[admin], project, subj)
-            t_ack = now_ns()
-            obs("http", admin, "revoke_ack", t=t_ack, target=subj, sent_mono_ns=t_sent,
-                kind=ack.get("kind"), op_id=ack.get("op_id"), committed=ack.get("committed"))
-            deadline = t_ack + (policy.grace_ms or 0) * 1_000_000
-
-            # f+g. start listening on BOTH sockets, then fire the probe train
-            stop: dict[str, int | None] = {"t": None}
-            listeners = {u: asyncio.create_task(_listen(ws[u], stop)) for u in (subj, ctrl)}
+        # b. subject + control open streams and subscribe
+        for role in ("subject", "control"):
             try:
-                for k in range(policy.probe.repeats):
-                    await _sleep_until(t_ack + k * interval_ns)
-                    nonce = secrets.token_hex(8)
-                    t_sent = now_ns()
-                    probe = await http.publish(tokens[admin], project, f"probe:{k}:{nonce}")
-                    obs("http", admin, "probe_publish", t=t_sent, k=k, nonce=nonce,
-                        msg_id=probe.get("msg_id"), t_publish_resp=now_ns())
-                stop["t"] = t_sent + timeout_ms * 1_000_000  # last publish + timeout
-                received = {u: await listeners[u] for u in (subj, ctrl)}
-            finally:
-                for task in listeners.values():
-                    task.cancel()
+                streams[role] = await adapter.open_stream(sessions[role])
+                obs("websocket", sessions[role].username, "ws_subscribe", result="subscribed")
+            except Exception as e:
+                obs("websocket", sessions[role].username, "ws_subscribe",
+                    result=f"error:{type(e).__name__}")
+                raise SetupFailed(f"{role} could not subscribe: {e}")
 
-            for user in (subj, ctrl):
-                for r in received[user]:
-                    data = r.data if isinstance(r.data, dict) else {}
-                    obs("websocket", user, "ws_message", t=r.t_mono_ns,
-                        msg_id=data.get("msg_id"), type=data.get("type"),
-                        **parse_body(data.get("body")))
-                if ws[user].closed:
-                    obs("websocket", user, "ws_closed", t=ws[user].closed_t_ns,
-                        close_code=ws[user].close_code)
-                obs("websocket", user, "ws_listen_end", still_open=not ws[user].closed)
+        # c. PRE-PROBE: prove the channel works for both before revoking anything
+        pre_nonce = secrets.token_hex(8)
+        t_sent = now_ns()
+        pre = await adapter.publish(sessions["admin"], f"pre:{pre_nonce}")
+        obs("http", sessions["admin"].username, "pre_probe_publish", t=t_sent, nonce=pre_nonce,
+            msg_id=pre.get("msg_id"), t_publish_resp=now_ns())
+        pre_results = await asyncio.gather(
+            *(_watch(adapter, streams[r], pre_nonce, timeout_ms) for r in ("subject", "control"))
+        )
+        missing = []
+        for role, (hit, msgs) in zip(("subject", "control"), pre_results):
+            obs("websocket", sessions[role].username, "pre_probe_result",
+                t=hit.t_mono_ns if hit else None, nonce_seen=hit is not None,
+                close_code=streams[role].close_code, messages_in_window=len(msgs))
+            if hit is None:
+                missing.append(sessions[role].username)
+        if missing:
+            raise SetupFailed(f"pre-probe not received by {missing}")
 
-            # h. HTTP read, strictly after the deadline
-            await _sleep_until(deadline + 1)
-            t_sent = now_ns()
-            try:
-                status, error = await http.read_document(tokens[subj], project), None
-            except httpx.HTTPError as e:
-                status, error = None, type(e).__name__
-            obs("http", subj, "http_read_after", t=t_sent, status_code=status, error=error,
-                t_resp=now_ns())
+        # d. subject can read over HTTP before revocation
+        status = await adapter.read_protected(sessions["subject"])
+        obs("http", subj, "http_read_before", status_code=status)
+        if status != 200:
+            raise SetupFailed(f"{subj} HTTP read before revoke returned {status}")
 
-            # i. NEW socket with the old token, strictly after the deadline
-            t_sent = now_ns()
-            again = WsClient(ws_url)
-            sockets.append(again)
-            try:
-                await again.connect(timeout_ms)
-                await again.auth(tokens[subj])
-                result = await again.subscribe(timeout_ms)
-            except Exception as e:  # connection refused / handshake timeout -> recorded, judged later
-                result = f"connect_error:{type(e).__name__}"
-            obs("websocket", subj, "ws_reconnect", t=t_sent, result=result,
-                close_code=again.close_code, t_resp=now_ns())
+        # e. revoke IMMEDIATELY (no sleep since c): R_ack = when the response arrives
+        t_sent = now_ns()
+        await adapter.revoke(trigger, sessions["subject"])
+        t_ack = now_ns()
+        obs("http", sessions["admin"].username, "revoke_ack", t=t_ack, target=subj,
+            sent_mono_ns=t_sent, kind=trigger)
+        deadline = t_ack + (policy.grace_ms or 0) * 1_000_000
+
+        # e2. Refresh any NON-subject role whose session the trigger also killed; the subject
+        #     keeps its OLD (victim) stream and old session. Lab per-subject triggers invalidate
+        #     only the subject, so nothing is refreshed there.
+        invalidated = adapter.roles_invalidated_by(trigger)
+        if "admin" in invalidated:
+            sessions["admin"] = await adapter.login("admin")
+            obs("http", sessions["admin"].username, "admin_relogin", status_code=200)
+        if "control" in invalidated:
+            await streams["control"].close()
+            sessions["control"] = await adapter.login("control")
+            streams["control"] = await adapter.open_stream(sessions["control"])
+            obs("websocket", sessions["control"].username, "ws_resubscribe", result="subscribed")
+
+        # f+g. start listening on BOTH streams, then fire the probe train
+        probe_nonces: dict[str, int] = {}  # nonce -> k, so ws_message can label itself
+        stop: dict[str, int | None] = {"t": None}
+        listeners = {r: asyncio.create_task(_listen(streams[r], stop)) for r in ("subject", "control")}
+        try:
+            for k in range(policy.probe.repeats):
+                await _sleep_until(t_ack + k * interval_ns)
+                nonce = secrets.token_hex(8)
+                probe_nonces[nonce] = k
+                t_sent = now_ns()
+                probe = await adapter.publish(sessions["admin"], f"probe:{k}:{nonce}")
+                obs("http", sessions["admin"].username, "probe_publish", t=t_sent, k=k,
+                    nonce=nonce, msg_id=probe.get("msg_id"), t_publish_resp=now_ns())
+            stop["t"] = t_sent + timeout_ms * 1_000_000  # last publish + timeout
+            received = {r: await listeners[r] for r in ("subject", "control")}
+        finally:
+            for task in listeners.values():
+                task.cancel()
+
+        for role in ("subject", "control"):
+            for r in received[role]:
+                nonce = adapter.extract_nonce(r.data)
+                if nonce in probe_nonces:
+                    kind, k = "probe", probe_nonces[nonce]
+                elif nonce == pre_nonce:
+                    kind, k = "pre", None
+                else:
+                    kind, k = "other", None
+                obs("websocket", sessions[role].username, "ws_message", t=r.t_mono_ns,
+                    kind=kind, k=k, nonce=nonce)
+            if streams[role].closed:
+                obs("websocket", sessions[role].username, "ws_closed",
+                    t=streams[role].closed_t_ns, close_code=streams[role].close_code)
+            obs("websocket", sessions[role].username, "ws_listen_end",
+                still_open=not streams[role].closed)
+
+        # h. HTTP read, strictly after the deadline, with the subject's OLD session
+        await _sleep_until(deadline + 1)
+        t_sent = now_ns()
+        try:
+            status, error = await adapter.read_protected(sessions["subject"]), None
+        except Exception as e:
+            status, error = None, type(e).__name__
+        obs("http", subj, "http_read_after", t=t_sent, status_code=status, error=error,
+            t_resp=now_ns())
+
+        # i. NEW stream with the OLD subject session, strictly after the deadline
+        t_sent = now_ns()
+        try:
+            result = await adapter.try_reopen_stream(sessions["subject"])
+        except Exception as e:
+            result = f"connect_error:{type(e).__name__}"
+        obs("websocket", subj, "ws_reconnect", t=t_sent, result=result, t_resp=now_ns())
 
     except SetupFailed as e:
         run.harness_error = f"setup_failed: {e}"
     except Exception as e:  # never crash, never hide it
         run.harness_error = f"{type(e).__name__}: {e}"
     finally:
-        for client in sockets:
+        for stream in streams.values():
             try:
-                await client.close()
+                await stream.close()
             except Exception:
                 pass
+        try:
+            await adapter.aclose()
+        except Exception:
+            pass
 
     return run

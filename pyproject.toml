@@ -23,7 +23,7 @@ dev = [
 ]
 
 [tool.setuptools]
-packages = ["lab_app", "tester"]
+packages = ["lab_app", "tester", "tester.adapters"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -31,4 +31,5 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: starts real lab servers in subprocesses (slower)",
+    "mattermost: live Mattermost checks, skipped unless MM_URL is set",
 ]

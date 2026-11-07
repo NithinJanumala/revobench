@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 Trigger = Literal[
     "membership_removal",
     "session_revocation",
+    "global_session_revocation",
     "logout",
     "user_deactivation",
     "token_revocation",

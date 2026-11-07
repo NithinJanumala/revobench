@@ -1,0 +1,11 @@
+{
+  "base_url": "http://localhost:8065",
+  "team_name": "lab",
+  "channel_name": "project-x",
+  "usernames": {
+    "subject": "rahul",
+    "control": "anita",
+    "admin": "admin1"
+  },
+  "_note": "Passwords are NEVER here: the adapter reads REVOBENCH_PW_<USERNAME> from the environment (e.g. REVOBENCH_PW_RAHUL)."
+}

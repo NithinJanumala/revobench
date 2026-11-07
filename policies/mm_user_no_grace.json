@@ -1,0 +1,19 @@
+{
+  "policy_id": "mm_user_no_grace",
+  "version": "1.0",
+  "description": "After a per-user session revocation, rahul must immediately lose HTTP and live WebSocket access to the channel. 30 s probe train.",
+  "subject": "rahul",
+  "control_subject": "anita",
+  "resource": "project:X",
+  "trigger": "session_revocation",
+  "channels": ["http", "websocket"],
+  "mode": "no_grace",
+  "grace_ms": null,
+  "expected_after": ["deny_http_read", "no_new_ws_delivery", "deny_ws_reconnect"],
+  "in_flight_rule": "inconclusive",
+  "probe": {
+    "timeout_ms": 3000,
+    "repeats": 30,
+    "interval_ms": 1000
+  }
+}

@@ -9,7 +9,9 @@ FORBIDDEN_STRINGS = ("delivered_to", "/test-state")
 
 
 def test_tester_is_black_box():
-    for path in TESTER.glob("*.py"):
+    files = sorted(TESTER.rglob("*.py"))  # recurse into subpackages (e.g. tester/adapters/)
+    assert len(files) >= 10, f"expected to scan the whole tester package, found {len(files)}"
+    for path in files:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
