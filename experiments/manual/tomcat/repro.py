@@ -105,6 +105,8 @@ async def form_login(user: str) -> tuple[httpx.AsyncClient, str]:
 async def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", default="tomcat")
+    ap.add_argument("--no-change-session", action="store_true",
+                    help="baseline control: skip changeSessionId (socket should close on BOTH versions)")
     args = ap.parse_args()
 
     admin = httpx.AsyncClient(base_url=BASE, timeout=10, trust_env=False)  # /publish is open
@@ -131,8 +133,11 @@ async def main() -> int:
         before = (await subj.get("/whoami")).status_code
         print(f"subject /whoami before = {before} (expect 200)")
 
-        chg = await subj.post("/change-session")
-        print(f"change-session -> {chg.status_code}")
+        if args.no_change_session:
+            print("change-session SKIPPED (baseline control)")
+        else:
+            chg = await subj.post("/change-session")
+            print(f"change-session -> {chg.status_code}")
         await subj.post("/logout")
         t_ack = now()
         # FORM serves the login PAGE (200) for denied requests, so check the body, not the code.
