@@ -32,13 +32,13 @@ pytest
 ## Experiment data
 
 Evidence files (`experiments/data/*.jsonl`) are git-ignored while experimenting.
-Final datasets are force-added with the paper (`git add -f experiments/data/<file>.jsonl`).
+Final datasets are force-added when a run is frozen (`git add -f experiments/data/<file>.jsonl`).
 
 ---
 
-## Reproduce the paper
+## Reproduce the results
 
-Every number in the paper's tables and plots is produced by a script in `experiments/` from the
+Every number in the result tables and plots is produced by a script in `experiments/` from the
 on-disk `experiments/data/*.jsonl` evidence. The evidence is committed, so you can **re-derive
 every result offline** without any Docker container by re-running the analyzers (`analyze_*`,
 `compare.py`, `make_cost_table.py`, `make_plots.py`). Re-running the live experiments against
