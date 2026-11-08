@@ -1,0 +1,70 @@
+% revobench: evaluating revocation enforcement in web applications.
+% IEEEtran conference template (6 pages).
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[textwidth=3cm,textsize=footnotesize]{todonotes}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{RevoBench: a Black-Box Benchmark for Revocation Enforcement\\
+  across HTTP and Long-Lived WebSocket Connections}
+
+\author{\IEEEauthorblockN{Author (TBD)}
+\IEEEauthorblockA{Affiliation (TBD)\\
+Email: (TBD)}}
+
+\maketitle
+
+\begin{abstract}
+% Placeholder abstract; author to rewrite in their own words (see \S\ref{sec:intro}).
+We present RevoBench, a black-box benchmark that measures whether a web
+application stops delivering data to a user once that user's permission has been
+revoked. RevoBench models the problem as a timed probe experiment: an authorised
+subject opens a long-lived WebSocket; an administrator revokes the subject's
+access; a timed train of admin-published probes follows the revocation, and the
+benchmark observes which probes reach the subject's socket, whether the socket
+closes, and whether a new connection is accepted. We instantiate RevoBench
+against a small in-process lab whose four modes model four distinct revocation
+faults, and against three real open-source targets (Mattermost, Apache Tomcat,
+Rocket.Chat) with public CVEs, totalling 300 non-exploratory runs. The oracle
+agrees with human-attested ground truth on 298 of 300 runs; three naive
+baselines (handshake-only, single-probe, socket-liveness) and four ablations of
+the real oracle isolate which guards carry the accuracy.
+\end{abstract}
+
+\begin{IEEEkeywords}
+revocation, session management, WebSocket, benchmark, authorisation, CVE
+reproduction
+\end{IEEEkeywords}
+
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/threat_model}
+\input{sections/taxonomy}
+\input{sections/method}
+\input{sections/benchmark_construction}
+\input{sections/evaluation}
+\input{sections/related_work}
+\input{sections/limitations}
+\input{sections/ethics}
+\input{sections/ai_disclosure}
+\input{sections/conclusion}
+
+\section*{Artifact}
+The source, the saved evidence, and the paper build are at: \textbf{(TBD)} %
+\todo{artifact URL}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

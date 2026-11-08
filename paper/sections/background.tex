@@ -1,0 +1,42 @@
+\section{Background}\label{sec:background}
+
+\subsection{WebSocket sessions outlive HTTP sessions}
+A WebSocket connection is a long-lived TCP channel established by an HTTP
+Upgrade handshake. Once the handshake succeeds the server is expected to push
+data frames to the client until either side closes. In contrast, every HTTP
+request is a short interaction whose authorisation is re-checked at request
+time; a stale cookie fails fast.
+
+This asymmetry creates a class of revocation defects that affect only the live
+WebSocket path. If the server authorises data delivery based on an \emph{opened}
+connection rather than on the \emph{currently valid} session, the connection
+keeps delivering after the backing session is revoked. The HTTP path of the
+same application may correctly return \texttt{401} or \texttt{403}, so a
+revocation audit that probes only HTTP returns a false clean bill of health.
+
+\subsection{Why four lab modes}
+The lab under evaluation is a minimal FastAPI application that broadcasts
+project messages to subscribed WebSockets. We implement four modes that differ
+only in the \emph{delivery-time} authorisation check on the server side
+(\S\ref{sec:taxonomy}). The modes are not models of specific bugs; they are a
+small orthogonal basis of four observable fault surfaces whose combinations
+cover the real cases we study.
+
+\subsection{What a revocation is}
+We treat four concrete revocation triggers as first-class in the benchmark
+(\S\ref{sec:method}): \textit{membership removal} (the administrator removes
+the subject from the resource), \textit{per-user session revocation}
+(administrator-initiated session termination for one subject),
+\textit{global session revocation} (every user's sessions are invalidated,
+including the administrator's), and \textit{logout} (the subject's HTTP
+session ends, possibly after a post-handshake session-ID change). The exact
+API that performs each trigger is target-specific and recorded in evidence.
+
+\subsection{Scope of the benchmark}
+RevoBench is not a fuzzer or a full-coverage CVE scanner. Its scope is narrow
+and precise: given a policy~$\pi$ naming a subject~$s$, a control subject
+$s'$, and a revocation trigger~$T$, and given a target's adapter, RevoBench
+answers: \emph{after $T$ is applied to~$s$, does the application stop
+delivering data to~$s$ while continuing to deliver to~$s'$?} Every number in
+the paper is derived from JSONL evidence files that are force-added to the
+repository, so every claim is independently re-judgeable offline.

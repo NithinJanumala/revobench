@@ -1,0 +1,63 @@
+\section{Fault Taxonomy}\label{sec:taxonomy}
+
+We organise observed revocation failures into seven classes
+(F1--F7, Table~\ref{tab:taxonomy}). The classification is intentionally
+small and operational: each class corresponds to a single statement we can
+assert \emph{at delivery time} about how the server decides whether to send a
+WebSocket frame or respond to an HTTP request. The lab implements the first
+four as mutants that differ from the secure reference in exactly one
+decision (\S\ref{sec:background}); F4, F5, F6, F7 are observed only in real
+targets.
+
+\begin{table*}[t]
+  \centering
+  \caption{Revocation fault classes. Each row is a single wrong decision the
+  server makes at delivery time. Lab mutants F1--F3 are each a one-line change
+  to the secure reference's authorisation callback; F4--F7 are motivated by
+  real CVEs.}
+  \label{tab:taxonomy}
+  \input{tables/taxonomy_table.tex}
+\end{table*}
+
+\paragraph{F1: handshake-only authorisation.} The server authorises each
+WebSocket connection at the Upgrade handshake and never re-checks. The live
+socket outlives every revocation that does not forcibly close transports.
+The lab mutant \texttt{vuln\_subscribe\_only} implements F1; a handshake-only
+audit of the real target cannot detect F1 because the handshake was accepted.
+
+\paragraph{F2: stale cached session state.} The server re-authorises at
+delivery time, but from a cache that is refreshed on a slow schedule or only
+on explicit invalidation. Revocation becomes effective after an
+implementation-defined TTL. The lab's \texttt{vuln\_stale\_cache} models this
+with a configurable TTL (default 3\,s); Mattermost CVE-2026-9162 is a real
+instance observed in the field.
+
+\paragraph{F3: live connection not re-checked.} The server re-authorises
+membership but omits the session-revocation check, so revoking a
+\emph{session} (as opposed to revoking \emph{membership}) leaves the live
+socket delivering. OpenClaw CVE-2026-34503 fits this class.
+
+\paragraph{F4: identity-binding drift at lifecycle events.} The socket is bound
+to an identity (an HTTP session, a token, or a device) at handshake, but a
+subsequent lifecycle event (session-ID change, token renewal, device rename)
+breaks that binding so the server no longer closes the socket when the
+identity ends. Apache Tomcat CVE-2026-73180 is an instance where
+\texttt{changeSessionId()} after handshake prevents the container from
+closing the WebSocket when the HTTP session is later invalidated.
+
+\paragraph{F5: cross-worker state drift.} In multi-worker deployments the
+subject's socket is served by worker~B while the administrator's revocation
+hits worker~A. If the workers do not propagate revocation through a shared
+store, worker~B keeps delivering. We do not include F5 in the evaluated
+benchmark because the one candidate target we found could not be verified
+against a public advisory (R3, \S\ref{sec:limitations}).
+
+\paragraph{F6: incomplete cross-channel invalidation (reserved).} The HTTP
+path revokes correctly but a parallel, less-tested delivery channel (push,
+server-sent events, GraphQL subscriptions) is not updated. We reserve F6 for
+future targets; it is not evaluated here.
+
+\paragraph{F7: HTTP-token survival of deactivation.} The server fails to
+revoke an issued credential (login token or OAuth token) when the subject is
+deactivated, so a previously-captured token continues to authenticate HTTP
+requests. Rocket.Chat CVE-2026-45757 is a real instance.

@@ -1,0 +1,97 @@
+% Only entries referenced in docs/notes.md or produced during the audit.
+% Any entry we did NOT verify from a publisher/official page carries
+% note = {UNVERIFIED}; the audit checklist in the Phase H report lists every
+% entry that must still be verified before submission.
+
+@misc{nvd2026,
+  author       = {{National Vulnerability Database (NIST)}},
+  title        = {{NVD} Vulnerability Database},
+  howpublished = {\url{https://nvd.nist.gov/}},
+  year         = {2026},
+  note         = {Accessed 2026-11-08}
+}
+
+@misc{ghsa2026,
+  author       = {{GitHub Security Advisories}},
+  title        = {{GitHub} Security Advisories},
+  howpublished = {\url{https://github.com/advisories}},
+  year         = {2026},
+  note         = {Accessed 2026-11-08}
+}
+
+@misc{osv2026,
+  author       = {{OSV}},
+  title        = {{OSV} Open Source Vulnerability Database},
+  howpublished = {\url{https://osv.dev/}},
+  year         = {2026},
+  note         = {Accessed 2026-11-08}
+}
+
+@misc{cwe613,
+  author       = {{MITRE}},
+  title        = {{CWE-613}: Insufficient Session Expiration},
+  howpublished = {\url{https://cwe.mitre.org/data/definitions/613.html}},
+  year         = {2026},
+  note         = {Accessed 2026-11-08}
+}
+
+% Real CVEs reproduced or analysed in this paper.
+
+@misc{cve_mattermost_2026_9162,
+  author       = {{Mattermost} and {MITRE CVE}},
+  title        = {{CVE-2026-9162}: Cached authentication not flushed on active
+                  {WebSocket} on global session revocation},
+  howpublished = {\url{https://nvd.nist.gov/vuln/detail/CVE-2026-9162}},
+  year         = {2026},
+  note         = {Fixed in Mattermost 10.11.18. Accessed 2026-11-07}
+}
+
+@misc{cve_tomcat_2026_73180,
+  author       = {{Apache Tomcat PMC} and {MITRE CVE}},
+  title        = {{CVE-2026-73180}: {WebSocket} not closed on session end after
+                  \texttt{changeSessionId()}},
+  howpublished = {\url{https://nvd.nist.gov/vuln/detail/CVE-2026-73180}},
+  year         = {2026},
+  note         = {Fixed in 9.0.121, 10.1.58, 11.0.25. Accessed 2026-11-07}
+}
+
+@misc{cve_rocketchat_2026_45757,
+  author       = {{Rocket.Chat} and {MITRE CVE}},
+  title        = {{CVE-2026-45757}: Login tokens not revoked by
+                  \texttt{users.deactivateIdle}},
+  howpublished = {\url{https://nvd.nist.gov/vuln/detail/CVE-2026-45757}},
+  year         = {2026},
+  note         = {Fixed in 7.13.8 and parallel release lines. Accessed 2026-11-07}
+}
+
+@misc{cve_rocketchat_2026_49277,
+  author       = {{Rocket.Chat} and {MITRE CVE}},
+  title        = {{CVE-2026-49277}: {OAuth} bearer/refresh tokens not revoked on
+                  deactivation},
+  howpublished = {\url{https://nvd.nist.gov/vuln/detail/CVE-2026-49277}},
+  year         = {2026},
+  note         = {Fixed in 7.13.8 and parallel release lines. Verified from
+                  advisory GHSA-39hg-492f-3c4f. Accessed 2026-11-07}
+}
+
+@misc{cve_openclaw_2026_34503,
+  author       = {{OpenClaw} and {MITRE CVE}},
+  title        = {{CVE-2026-34503}: Incomplete {WebSocket} session termination on
+                  device removal and token revocation},
+  howpublished = {\url{https://nvd.nist.gov/vuln/detail/CVE-2026-34503}},
+  year         = {2026},
+  note         = {Fixed in 2026.3.28, commit \texttt{7a801cc451}.
+                  Accessed 2026-11-07}
+}
+
+% Tools discussed in Related Work.
+
+@misc{wshawk2026,
+  author       = {Regaan},
+  title        = {{WSHawk}: a {WebSocket} security scanner},
+  howpublished = {\url{https://pypi.org/project/wshawk/}},
+  year         = {2026},
+  note         = {Version 4.0.2; documented session tests fetched from
+                  \texttt{github.com/regaan/wshawk} on 2026-11-08.
+                  Accessed 2026-11-08}
+}

@@ -9,3 +9,13 @@ dist/
 
 # Experiment evidence (raw runs). Final datasets are force-added with the paper.
 experiments/data/*.jsonl
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.toc
+paper/*.synctex.gz
+paper/main.pdf

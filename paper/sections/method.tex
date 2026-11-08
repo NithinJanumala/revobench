@@ -1,0 +1,100 @@
+\section{Method}\label{sec:method}
+
+\subsection{Policy, roles, and triggers}
+A \emph{policy} $\pi$ is a JSON document declaring the identities to use
+(roles \textit{subject}, \textit{control}, \textit{admin}), the resource to
+read, the revocation trigger $T$, the channels to probe (\texttt{http},
+\texttt{websocket}, or both), a \emph{mode} (\texttt{no\_grace},
+\texttt{bounded\_grace}, or \texttt{lifecycle\_close}), an optional
+\texttt{grace\_ms}, a list of \emph{expected\_after} requirements
+(\texttt{deny\_http\_read}, \texttt{no\_new\_ws\_delivery},
+\texttt{deny\_ws\_reconnect}, or \texttt{close\_ws}), and a probe train
+specification $(\text{repeats}, \text{interval\_ms}, \text{timeout\_ms})$. Seven
+internal consistency rules are checked at load time, including
+``\texttt{probe.timeout\_ms} must exceed \texttt{grace\_ms}'' and
+``the probe train must outlast the deadline'' (so the tester keeps listening
+after the grace window ends).
+
+The \emph{control} role runs in parallel and must observe a normal, successful
+interaction throughout the run. A finding on the \emph{subject} that the
+control also exhibits is a sensor failure, not a security finding
+(\S\ref{sec:method:oracle}).
+
+\subsection{The scenario engine}
+\label{sec:method:engine}
+Scenarios drive a target through nine steps (Fig.~\ref{fig:timeline}):
+(a)~log in all three roles; (a2)~ensure the subject is authorised
+(idempotent restore); (b)~subject and control open WebSockets and subscribe;
+(c)~a \emph{pre-probe} proves both channels work; (d)~the subject reads over
+HTTP, expecting 200; (e)~the administrator applies the revocation, and
+$t_{\text{ack}}$ is recorded the instant the revocation response returns;
+(e2)~if $T$ invalidated the admin's or control's session (e.g.\ a global
+revocation), those roles are refreshed; the subject is \emph{not} refreshed
+(it is the victim); (f)~a \emph{probe train} of \texttt{repeats} messages is
+published at intervals of \texttt{interval\_ms}, each carrying an unguessable
+nonce; (g)~both subject and control listen until \texttt{t\_last\_publish}
+$+$~\texttt{probe.timeout\_ms}; (h)~both roles perform an HTTP read strictly
+after the deadline; (i)~the subject attempts a fresh WebSocket subscription
+with its original token.
+
+\subsection{Timing}
+All timestamps are taken on the tester with \texttt{time.perf\_counter\_ns},
+which on Windows 11 is backed by \texttt{QueryPerformanceCounter}
+(${\sim}0.1\,\mu$s) rather than the coarser (${\sim}15.6$~ms)
+\texttt{GetTickCount64} used by \texttt{time.monotonic\_ns}. Timestamps are
+comparable only on the machine that recorded them. Deadlines are computed as
+$t_{\text{ack}} + \text{grace\_ms}\cdot 10^6$~ns.
+
+\subsection{Observations and black-box isolation}
+Each step appends one or more typed observations to a
+\texttt{ScenarioRun} (event, subject, timestamp, and a small
+observation-specific detail dict with an allow-listed set of keys
+including \texttt{status\_code}, \texttt{denied}, \texttt{nonce},
+\texttt{endpoint}, \texttt{close\_code}). The tester package is forbidden,
+by a package-boundary test, from importing the lab or the experiments
+package, from reading SQLite state, and from referencing lab-only
+instrumentation (\texttt{delivered\_to}, \texttt{/test-state}). This is R2
+in the project rules and is enforced in CI.
+
+\subsection{Adapters}
+Targets plug in via a \texttt{TargetAdapter} abstract base
+(\texttt{login}, \texttt{open\_stream}, \texttt{publish}, \texttt{revoke},
+\texttt{restore}, \texttt{read\_protected}, \texttt{try\_reopen\_stream},
+\texttt{roles\_invalidated\_by}, \texttt{extract\_nonce},
+\texttt{supported\_triggers}). An adapter may report
+\texttt{read\_protected} as \texttt{(status\_code, denied)} where
+\texttt{denied=True} captures semantic denial that a bare status misses
+(e.g.\ Apache Tomcat FORM authentication returns the login page with
+HTTP~200 for an unauthenticated read). Each adapter is a small file
+(129--132~LoC for the three real targets).
+
+\subsection{Oracle}
+\label{sec:method:oracle}
+The oracle is a pure function
+$\textsf{judge}: (\textsf{ScenarioRun}, \pi) \rightarrow \textsf{Judgement}$.
+It emits one \emph{finding} per requirement listed in~$\pi$.
+\texttt{no\_new\_ws\_delivery} is a \texttt{VIOLATION} if \emph{any} probe
+published strictly after the deadline and \emph{also received by the control}
+is also received by the subject; the control filter prevents treating lost
+packets as violations. \texttt{deny\_http\_read} is a \texttt{PASS} when the
+subject's HTTP read after the deadline returned 401/403 or carried an
+adapter-reported \texttt{denied=True}; the finding becomes \texttt{TEST\_ERROR}
+if the control's parallel HTTP read did not succeed, because the whole test
+environment is then suspect. \texttt{deny\_ws\_reconnect} is a \texttt{PASS}
+when a fresh WebSocket with the old token is refused. \texttt{close\_ws} is
+a \texttt{PASS} when the subject's socket closes within
+\texttt{grace\_ms} + \texttt{timeout\_ms} of $t_{\text{ack}}$. In-flight
+messages (publish before $t_{\text{ack}}$, delivery after) are treated as
+\texttt{INCONCLUSIVE} per the policy's \texttt{in\_flight\_rule}. The oracle
+never maps unknown to \texttt{PASS}: it emits \texttt{INCONCLUSIVE} or
+\texttt{TEST\_ERROR} instead.
+
+\subsection{Evidence and re-judgement}
+Every run becomes one JSONL record with the full observation list, the exact
+policy, the tester's and the adapter's identities redacted to roles, the
+runtime environment (Python, package versions, OS, git commit), and the
+oracle's judgement. The record is force-added to the repository and can be
+re-judged offline with the oracle, any of the three baselines, or any of the
+four ablations, without re-running the experiment
+(\S\ref{sec:evaluation}). This decouples the sensor from the judge and lets us
+study the judge honestly.

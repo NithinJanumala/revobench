@@ -1,0 +1,124 @@
+\section{Evaluation (RQ2--RQ4)}\label{sec:evaluation}
+
+\textbf{RQ2.} How often does the RevoBench oracle agree with
+human-attested ground truth, across lab and real targets?
+
+\textbf{RQ3.} Do simpler, faster baselines (handshake/reconnect-only,
+single-probe, socket-liveness) reach the same accuracy on the same
+observations?
+
+\textbf{RQ4.} Which guards in the RevoBench oracle are load-bearing in this
+dataset? We answer by ablation.
+
+\paragraph{Datasets.} We analyse 300 valid, non-exploratory runs: 240 lab
+runs (4 modes $\times$ 3 policies $\times$ 2 triggers $\times$ 10 repeats) and
+60 real-target runs (10 repeats each of three vulnerable-versus-fixed pairs).
+All runs are JSONL records in \texttt{experiments/data/*.jsonl}, force-added
+to the repository. Invalid runs (container restart detected by StartedAt
+diff, or in-process lab PID change) are dropped by each analyser before
+counting; zero runs were dropped for this reason in the main datasets.
+
+\subsection{RQ2: oracle agreement}
+Across 240 lab cells the oracle agrees with
+\texttt{docs/ground\_truth.json} on $240/240$. Across 60 real-target runs the
+oracle agrees with \texttt{docs/ground\_truth\_real.json} on $58/60$ (the two
+remaining runs are warmup-phase \texttt{TEST\_ERROR}s during the first run
+after a Tomcat version toggle, documented in~\texttt{docs/notes.md}).
+Per-cell detail is in Tables~\ref{tab:lab} and~\ref{tab:real}.
+
+\begin{table*}[t]
+  \centering
+  \caption{Lab calibration: per (mode, policy, trigger) agreement.}
+  \label{tab:lab}
+  \input{tables/lab_summary.tex}
+\end{table*}
+
+\begin{table}[t]
+  \centering
+  \caption{Real targets: per (target, version, trigger) agreement.}
+  \label{tab:real}
+  \input{tables/real_summary.tex}
+\end{table}
+
+\subsection{RQ3 and RQ4: baselines and ablations}
+Three baselines and four ablations re-judge the \emph{same} 300 saved
+observations without any new sensing (R1):
+
+\begin{itemize}
+  \item \textbf{B1 handshake/reconnect-only} returns verdicts only from
+    \texttt{deny\_http\_read} and \texttt{deny\_ws\_reconnect}, ignoring live
+    delivery.
+  \item \textbf{B2 naive single probe} fires exactly one probe near
+    $t_{\text{ack}} + 5$~s; any subsequent WebSocket message is a
+    \texttt{VIOLATION}. No nonce correlation, no control filter.
+  \item \textbf{B3 socket-liveness} returns \texttt{VIOLATION} iff the
+    subject's socket is still open at the end of the run.
+  \item \textbf{AB no-control} drops the control filter.
+  \item \textbf{AB no-nonce} counts any post-deadline WebSocket message as a
+    leak, not only nonces from our probes.
+  \item \textbf{AB no-deadline} re-runs the oracle with
+    $\text{grace\_ms}=0$.
+  \item \textbf{AB no-inconclusive} promotes \texttt{INCONCLUSIVE} findings to
+    \texttt{PASS}.
+\end{itemize}
+
+Table~\ref{tab:comparison} summarises outcomes across all 300 runs.
+B1--B3 are strictly weaker on this dataset: B1 misses every live-delivery
+CVE, B2 cannot judge the HTTP-only Rocket.Chat case, and B3 reports
+\texttt{VIOLATION} on every \emph{correctly-behaving} run whose socket stays
+open (false positive rate: $110/140$ pass runs misclassified). The
+no-deadline ablation falsely accuses the grace-5000 PASS cells of a
+violation, confirming that the grace window is load-bearing; the other
+three ablations match RevoBench exactly on this clean dataset, which is an
+honest negative result that we discuss below.
+
+\begin{table*}[t]
+  \centering
+  \caption{Method comparison across 300 runs, re-judged from the same saved
+    observations. Baselines B1--B3 use identical sensing to RevoBench.}
+  \label{tab:comparison}
+  \input{tables/comparison.tex}
+\end{table*}
+
+\paragraph{Figures.} Fig.~\ref{fig:leaked} plots cumulative leaked probes
+vs.\ time after $t_{\text{ack}}$. Fig.~\ref{fig:intervals} plots F2
+enforcement intervals and the Tomcat/Mattermost socket-close times.
+Fig.~\ref{fig:methods} plots per-method correct/wrong/no-decision counts for
+each case group. Each figure is paired with a sibling CSV at the same
+filename stem, so every plotted point is traceable to a row of data.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../experiments/results/plots/leaked_over_time.png}
+  \caption{Average cumulative leaked probes vs.\ time after~$t_{\text{ack}}$.
+    Source data: \texttt{experiments/results/plots/leaked\_over\_time.csv}.}
+  \label{fig:leaked}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../experiments/results/plots/intervals_distribution.png}
+  \caption{Enforcement intervals (F2, no-grace lab policies) and observed
+    socket-close times on fixed versions. Source data:
+    \texttt{intervals\_distribution.csv}.}
+  \label{fig:intervals}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{../experiments/results/plots/methods_by_group.png}
+  \caption{Per-method correct/wrong/no-decision counts for each case group.}
+  \label{fig:methods}
+\end{figure*}
+
+\paragraph{Discussion.}
+\todo[inline]{Author: write this discussion in your own voice (around 0.75
+page). Points to cover, in some order:
+(i) RevoBench's near-perfect agreement is not a claim of soundness but a
+report on this corpus;
+(ii) the control filter and nonce correlation don't \emph{bite} on this
+dataset because the sensors were clean, not because they are redundant;
+(iii) B3 looks appealing because ``broken socket = broken feature'' but it
+mis-reports every legitimate WebSocket as broken;
+(iv) the no-deadline ablation confirms that the grace window matters for
+real policies that permit short grace periods.}

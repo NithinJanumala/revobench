@@ -1,0 +1,13 @@
+\section{Ethics}\label{sec:ethics}
+
+All experiments ran locally on the authors' laptop. We did not probe any
+live or third-party service (R4). The three real CVEs
+we reproduced are publicly disclosed and already fixed in later releases; our
+reproduction compares a vulnerable release against the specific fixed release
+named by the advisory, both pulled from official vendor registries. No new
+vulnerabilities were discovered, disclosed, or withheld. Passwords in the
+reproduction are throwaway strings held in environment variables and never
+committed (R5). The JSONL evidence files are redacted to role names before
+they are written, with a two-pass redaction check that refuses to write a
+record in which any credential or real identity survives.
+

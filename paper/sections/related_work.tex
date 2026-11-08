@@ -1,0 +1,32 @@
+\section{Related Work}\label{sec:related}
+
+\paragraph{WebSocket security scanners.} WSHawk~\cite{wshawk2026} is an active,
+public open-source toolkit for WebSocket security testing. Its documented
+session-related tests, as of version~4.0.2, are: Token Reuse, Subscription
+Spoofing, Impersonation, Channel Boundary Violation, Session Fixation, and
+Privilege Escalation. None express the ``revoke-while-open; verify delivery
+stops'' scenario that RevoBench measures: the closest, Token Reuse, probes
+whether a captured token still opens \emph{a new connection} after
+termination (which aligns with our \texttt{deny\_ws\_reconnect} baseline),
+not whether an already-open socket keeps receiving data.
+
+\paragraph{Insufficient session expiration (CWE-613).} Both Rocket.Chat
+advisories we evaluate against (CVE-2026-45757, CVE-2026-49277) and the
+OpenClaw advisory (CVE-2026-34503) are classified as
+CWE-613~\cite{cwe613}. Our fault taxonomy refines CWE-613 into four
+operational classes (F2, F3, F7, and the F4 lifecycle-drift
+variant observed in Tomcat CVE-2026-73180), each with a distinct
+delivery-time decision that an oracle can check
+(\S\ref{sec:taxonomy}).
+
+\paragraph{Advisory sources used.} Our ground truth for real targets is a
+pre-registered JSON file derived strictly from NVD, GitHub Security
+Advisories, OSV, and each product's own fixed-version
+release notes~\cite{nvd2026, ghsa2026, osv2026}.
+We cite only sources we have read directly; any entry whose source we
+could not verify from a publisher's page is marked
+\texttt{UNVERIFIED} in \texttt{references.bib}.
+\todo[inline]{Audit the references we kept: cite more systems-security work on
+long-lived connections and session invalidation (e.g.\ in Usenix~Security,
+S\&P, CCS). Flag every entry you could not verify with a
+\texttt{note=\{UNVERIFIED\}} field.}

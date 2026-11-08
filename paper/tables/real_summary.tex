@@ -1,0 +1,14 @@
+\begin{tabular}{llllrrrrrll}
+\toprule
+Target & Version & Trigger & $n$ & PASS & VIOL. & INC. & ERR. & Expected & Agr. \\
+\midrule
+mattermost & 10.11.17 & global\_session\_revocation & 10 & 0 & 10 & 0 & 0 & violation & 10/10 \\
+mattermost & 10.11.17 & session\_revocation & 10 & 10 & 0 & 0 & 0 & exploratory & n/a \\
+mattermost & 10.11.18 & global\_session\_revocation & 10 & 10 & 0 & 0 & 0 & pass & 10/10 \\
+mattermost & 10.11.18 & session\_revocation & 10 & 10 & 0 & 0 & 0 & exploratory & n/a \\
+rocketchat & 7.13.7 & user\_deactivation & 10 & 0 & 10 & 0 & 0 & violation & 10/10 \\
+rocketchat & 7.13.8 & user\_deactivation & 10 & 10 & 0 & 0 & 0 & pass & 10/10 \\
+tomcat & 9.0.120 & logout & 10 & 0 & 9 & 0 & 1 & violation & 9/10 \\
+tomcat & 9.0.121 & logout & 10 & 9 & 0 & 0 & 1 & pass & 9/10 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,31 @@
+\section{Introduction}\label{sec:intro}
+% Author to write in own words. Outline only; approximate target ~0.9 page.
+\todo[inline]{Rewrite this introduction in your own voice. Keep the bullet
+structure if useful, but use your own sentences.}
+\begin{itemize}
+  \item \textbf{Hook.} Modern web apps keep long-lived WebSocket connections open
+    for chat, dashboards, and collaboration. Users expect revocation (logout,
+    deactivation, role change, device removal) to stop data delivery immediately.
+    Real deployments regularly fail this expectation; four CVEs
+    in~2026 across chat and application-server software describe exactly this
+    class of failure.
+  \item \textbf{Gap.} Existing WebSocket security tools focus on handshake
+    authentication, origin validation, or payload fuzzing; none, as of this
+    writing, exposes a documented workflow for ``revoke-while-open; verify
+    delivery stops'' (\S\ref{sec:related}).
+  \item \textbf{Approach.} We build RevoBench, a black-box benchmark driven by a
+    policy document and a timed probe train (\S\ref{sec:method}), evaluated
+    against an in-process lab with four revocation faults (\S\ref{sec:taxonomy})
+    and three dockerised real targets (\S\ref{sec:benchmark}).
+  \item \textbf{Contributions.}
+    (i)~a fault taxonomy linking lab mutants to real CVEs;
+    (ii)~a reproducible benchmark construction (300 valid non-exploratory runs);
+    (iii)~a pure, re-runnable oracle plus three baselines and four ablations
+    (\S\ref{sec:evaluation}), re-judged over the same saved evidence; and
+    (iv)~a reproduction effort log that reports every failure mode honestly,
+    including the targets we could not express or reproduce (R6).
+  \item \textbf{Results preview.} On 300 non-exploratory runs the RevoBench
+    oracle is correct on $298/300$; the handshake-only baseline is correct on
+    only $149/300$. \todo[inline]{Author: rewrite this preview in your own
+    words.}
+\end{itemize}
