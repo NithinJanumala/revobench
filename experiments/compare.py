@@ -208,6 +208,43 @@ def main() -> int:
     out = Path(args.out)
     out.write_text("\n".join(md) + "\n", encoding="utf-8")
     print(f"saved {out}")
+
+    # Split outputs: real targets only (Mattermost+Tomcat+Rocket.Chat, exploratory excluded)
+    # and lab only. Same per-method confusion table shape as the combined one above.
+    real_cases_split = [c for c in cases if c[0].startswith("real:")]
+    lab_cases_split  = [c for c in cases if c[0] == "lab"]
+    for split_name, split_cases, filename in [
+        ("real targets (Mattermost + Tomcat + Rocket.Chat; exploratory excluded)",
+         real_cases_split, "comparison_real.md"),
+        ("lab only (secure + 3 mutants)", lab_cases_split, "comparison_lab.md"),
+    ]:
+        split_md = [
+            f"# Baselines + ablations comparison — {split_name}", "",
+            f"Re-judged {len(split_cases)} valid runs, re-derived from the same saved "
+            f"evidence as `comparison_table.md` (no extra sensing).",
+            "B1-B3 are **derived from the same observations as revobench**.",
+            "Exploratory cells (advisory silent) are excluded from accuracy.", "",
+            f"## confusion (n_viol={sum(1 for _,_,e,_ in split_cases if e=='violation')}, "
+            f"n_pass={sum(1 for _,_,e,_ in split_cases if e=='pass')})",
+            "",
+        ]
+        header = ["method", "TP", "FN", "INC(v)", "ERR(v)", "TN", "FP", "INC(p)", "ERR(p)",
+                  "correct", "wrong", "no-decision"]
+        srows = [header]
+        for method_name, fn in METHODS.items():
+            c = confusion(split_cases, fn)
+            correct = c["TP"] + c["TN"]
+            wrong = c["FP"] + c["FN"]
+            no_decision = (c["INC_on_viol"] + c["INC_on_pass"] + c["ERR_on_viol"] + c["ERR_on_pass"])
+            srows.append([method_name,
+                          str(c["TP"]), str(c["FN"]), str(c["INC_on_viol"]), str(c["ERR_on_viol"]),
+                          str(c["TN"]), str(c["FP"]), str(c["INC_on_pass"]), str(c["ERR_on_pass"]),
+                          str(correct), str(wrong), str(no_decision)])
+        split_md += fmt_table(srows) + [""]
+        split_out = RESULTS / filename
+        split_out.write_text("\n".join(split_md) + "\n", encoding="utf-8")
+        print(f"saved {split_out}")
+
     # Also print the ALL section inline
     for line in md:
         if line.startswith("## ALL") or (rows and line.startswith("|")):

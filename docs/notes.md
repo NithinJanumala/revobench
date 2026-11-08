@@ -5,6 +5,19 @@ decisions, reproduction effort, and the test environment.
 
 ## Design decisions
 
+- **Adapter LoC — single counter.** The ONLY authoritative LoC number for an adapter
+  is the one produced by `experiments/make_cost_table.py` and printed in
+  `experiments/results/cost_table.md` (column `adapter_LOC`). Its rule, applied line
+  by line to the whole file at that path:
+    1. strip leading whitespace;
+    2. discard blank lines;
+    3. toggle a `in_doc` flag on any line whose stripped form starts with `"""` or
+       `'''` AND contains exactly one such triple-quote (so single-line `"""x"""`
+       docstrings don't toggle); discard lines while `in_doc`;
+    4. discard lines whose stripped form starts with `#` (pure comments).
+    5. count the rest.
+  No other LoC number is cited anywhere else in the project.
+
 - **Clock = `time.perf_counter_ns()` everywhere** (tester and lab). `time.monotonic_ns()` was
   rejected because on Windows it is backed by `GetTickCount64()` with ~15.6 ms resolution, too
   coarse to bracket enforcement intervals. `perf_counter_ns()` is also monotonic but uses
@@ -47,17 +60,18 @@ Running record of what it took to reproduce each CVE (feeds RQ1). Times are roug
 
 ## Environment
 
-Fill in / confirm before writing up results.
-
-- **Host OS:** Windows 11 (26100) — _confirm build_
-- **CPU / RAM:** _(fill in)_
-- **Docker:** Engine 29.7.2, Linux containers (WSL2 backend) — _confirm WSL distro/version_
-- **Python (tester):** 3.12.10 (`revobench/.venv`)
-- **Key packages:** httpx, websockets, pydantic v2 — _see `requirements-lock.txt` for exact pins_
-- **Targets under test:** Mattermost Team Edition `10.11.17` (vulnerable) vs `10.11.18` (fixed),
-  official `mattermost/mattermost-team-edition` images; Postgres 15.
-- **CVE:** CVE-2026-9162 — cached auth not flushed on active WebSocket during global session
-  revocation. revobench taxonomy: **F2 (stale cached session state)**, the `vuln_stale_cache`
-  mutant.
-- **Network / proxy:** _(fill in, e.g. VPN on/off)_
-- **Date(s) of runs:** _(fill in)_
+- **Host OS:** Microsoft Windows 11 Home Single Language, build 26300.
+- **CPU:** 13th Gen Intel Core i5-13420H (8 cores / 12 threads).
+- **RAM:** 15.6 GB.
+- **Docker:** Engine 29.7.2, Linux containers (WSL 2 backend). WSL distro/version: **TODO-NITHIN**.
+- **Python (tester):** 3.12.10 (`revobench/.venv`).
+- **Key packages:** httpx 0.28.1, websockets 17.4, pydantic 2.14.3, fastapi 0.162.0,
+  uvicorn 0.54.0, pytest 9.2.0 — full pinning in `requirements-lock.txt`.
+- **Targets under test:** Mattermost Team Edition 10.11.17 vs 10.11.18; Apache Tomcat
+  9.0.120-jdk17 vs 9.0.121-jdk17; Rocket.Chat 7.13.7 vs 7.13.8. Pinned image digests in
+  `README.md` and `docs/ground_truth_real.json`. Lab app runs in-process (no container).
+- **Dates of runs:**
+  - 2026-11-07 — Mattermost main (`mm_main.jsonl`), Tomcat main (`tomcat_main.jsonl`),
+    Rocket.Chat main (`rocketchat_main.jsonl`).
+  - 2026-11-08 — Lab calibration main (`lab_main.jsonl`), WSHawk documentation review.
+- **Network / proxy:** **TODO-NITHIN** (e.g. VPN on/off).

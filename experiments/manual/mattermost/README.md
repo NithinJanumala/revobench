@@ -26,9 +26,9 @@ Everything runs locally with official open-source images. No third-party systems
 These live only in this shell session. Use lab-only values; do not reuse a real password.
 
 ```powershell
-$env:REVOBENCH_PW_ADMIN1 = "Lab-admin-pw-1!"
-$env:REVOBENCH_PW_RAHUL  = "Lab-rahul-pw-1!"
-$env:REVOBENCH_PW_ANITA  = "Lab-anita-pw-1!"
+$env:REVOBENCH_PW_ADMIN1 = "<throwaway-password-with-a-digit>"
+$env:REVOBENCH_PW_RAHUL  = "<throwaway-password-with-a-digit>"
+$env:REVOBENCH_PW_ANITA  = "<throwaway-password-with-a-digit>"
 ```
 
 ## 2. Vulnerable version (10.11.17)

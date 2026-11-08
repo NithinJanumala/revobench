@@ -3,9 +3,9 @@
   using `mmctl --local` (no server login needed, thanks to EnableLocalMode).
 
   Test passwords come from environment variables, never the command line:
-      $env:REVOBENCH_PW_ADMIN1 = "Lab-admin-pw-1!"
-      $env:REVOBENCH_PW_RAHUL  = "Lab-rahul-pw-1!"
-      $env:REVOBENCH_PW_ANITA  = "Lab-anita-pw-1!"
+      $env:REVOBENCH_PW_ADMIN1 = "<throwaway-password-with-a-digit>"
+      $env:REVOBENCH_PW_RAHUL  = "<throwaway-password-with-a-digit>"
+      $env:REVOBENCH_PW_ANITA  = "<throwaway-password-with-a-digit>"
 
   Usage:
       ./setup.ps1 -Project mm17      # must match the `docker compose -p` you started with
@@ -21,7 +21,7 @@ $ErrorActionPreference = "Stop"
 function Get-Pw([string]$name) {
     $v = [Environment]::GetEnvironmentVariable($name)
     if ([string]::IsNullOrEmpty($v)) {
-        throw "Environment variable $name is not set. Set a test-only password first, e.g. `$env:$name = 'Lab-test-pw-1!'"
+        throw "Environment variable $name is not set. Set a test-only password first, e.g. `$env:$name = '<throwaway-password-with-a-digit>'"
     }
     return $v
 }

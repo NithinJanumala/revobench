@@ -1,5 +1,5 @@
 {
-  "about": "Expected revobench verdicts for REAL target software, attested by a human against public advisories. Data only: tester/ must never read this file. 'exploratory' = the advisory is silent, so we record what we observe without a pass/fail expectation.",
+  "about": "Expected revobench verdicts for REAL target software, attested by a human against public advisories. Data only: tester/ must never read this file. 'exploratory' = the advisory is silent, so we record what we observe without a pass/fail expectation. 'image_digest' is the pinned digest for the version's official docker image (matches README.md); OpenClaw entries have null because the target is not reproduced from Docker.",
   "reviewed_by": "NITHIN",
   "reviewed_on": "2026-11-07",
   "entries": [
@@ -8,6 +8,8 @@
       "version": "10.11.17",
       "trigger": "global_session_revocation",
       "expected": "violation",
+      "image": "mattermost/mattermost-team-edition:10.11.17",
+      "image_digest": "sha256:2ff84ba4e6022cb1e0c31e369e35e50c1d2cb8b23a82e9eb74c7e7b7dd6a41f3",
       "source": "CVE-2026-9162 advisory"
     },
     {
@@ -15,6 +17,8 @@
       "version": "10.11.18",
       "trigger": "global_session_revocation",
       "expected": "pass",
+      "image": "mattermost/mattermost-team-edition:10.11.18",
+      "image_digest": "sha256:92b9d05a5b08063f066413217ab6d5772c4d070d29efdc3932f0ec92121c4798",
       "source": "fixed version per advisory"
     },
     {
@@ -22,6 +26,8 @@
       "version": "10.11.17",
       "trigger": "session_revocation",
       "expected": "exploratory",
+      "image": "mattermost/mattermost-team-edition:10.11.17",
+      "image_digest": "sha256:2ff84ba4e6022cb1e0c31e369e35e50c1d2cb8b23a82e9eb74c7e7b7dd6a41f3",
       "source": "advisory silent on per-user session revocation"
     },
     {
@@ -29,6 +35,8 @@
       "version": "10.11.18",
       "trigger": "session_revocation",
       "expected": "exploratory",
+      "image": "mattermost/mattermost-team-edition:10.11.18",
+      "image_digest": "sha256:92b9d05a5b08063f066413217ab6d5772c4d070d29efdc3932f0ec92121c4798",
       "source": "advisory silent on per-user session revocation"
     },
     {
@@ -36,34 +44,44 @@
       "version": "9.0.120",
       "trigger": "logout",
       "expected": "violation",
-      "source": "CVE-2026-73180: after a post-handshake session-ID change, the WebSocket is not closed when the HTTP session ends (affected <= 9.0.120). image sha256:9b52503f863da58146f489862f55b3cdb31297e33a104a61e1edf5bc0e82b148"
+      "image": "tomcat:9.0.120-jdk17",
+      "image_digest": "sha256:9b52503f863da58146f489862f55b3cdb31297e33a104a61e1edf5bc0e82b148",
+      "source": "CVE-2026-73180: after a post-handshake session-ID change, the WebSocket is not closed when the HTTP session ends (affected <= 9.0.120)."
     },
     {
       "target": "tomcat",
       "version": "9.0.121",
       "trigger": "logout",
       "expected": "pass",
-      "source": "CVE-2026-73180 fixed in 9.0.121 (socket closed when the session ends). image sha256:a6e0b8c66aed9e9b511edc1064bf7150c7ba582b04e3e110be7bb32e3c725864"
+      "image": "tomcat:9.0.121-jdk17",
+      "image_digest": "sha256:a6e0b8c66aed9e9b511edc1064bf7150c7ba582b04e3e110be7bb32e3c725864",
+      "source": "CVE-2026-73180 fixed in 9.0.121 (socket closed when the session ends)."
     },
     {
       "target": "openclaw",
       "version": "2026.3.24",
       "trigger": "token_revocation",
       "expected": "violation",
-      "source": "CVE-2026-34503 / GHSA-2pr2-hcv6-7gwv: removing a paired device or revoking its token does not disconnect that device's open gateway WebSocket (affected < 2026.3.28)"
+      "image": null,
+      "image_digest": null,
+      "source": "CVE-2026-34503 / GHSA-2pr2-hcv6-7gwv: removing a paired device or revoking its token does not disconnect that device's open gateway WebSocket (affected < 2026.3.28). Not reproduced from a Docker image (device-pairing protocol too large to emulate in the time box)."
     },
     {
       "target": "openclaw",
       "version": "2026.3.28",
       "trigger": "token_revocation",
       "expected": "pass",
-      "source": "CVE-2026-34503 fixed in 2026.3.28 (commit 7a801cc451 'Gateway: disconnect revoked device sessions')"
+      "image": null,
+      "image_digest": null,
+      "source": "CVE-2026-34503 fixed in 2026.3.28 (commit 7a801cc451 'Gateway: disconnect revoked device sessions'). Not reproduced from a Docker image."
     },
     {
       "target": "rocketchat",
       "version": "7.13.7",
       "trigger": "user_deactivation",
       "expected": "violation",
+      "image": "rocketchat/rocket.chat:7.13.7",
+      "image_digest": "sha256:81c4082db525b432046325b23984e15bfe41574bd553c80e792262f8114704f3",
       "source": "CVE-2026-45757 / GHSA-6g3w-vg5p-w892: users deactivated via users.deactivateIdle keep using already-issued login tokens (affected < 7.13.8 in the 7.13 line)"
     },
     {
@@ -71,6 +89,8 @@
       "version": "7.13.8",
       "trigger": "user_deactivation",
       "expected": "pass",
+      "image": "rocketchat/rocket.chat:7.13.8",
+      "image_digest": "sha256:fd1f70bb3b067ccb7d4bc170feaf5651f620f14feb34dce84e897ae4aa46159e",
       "source": "CVE-2026-45757 fixed in 7.13.8 (login tokens revoked on idle deactivation)"
     }
   ]
