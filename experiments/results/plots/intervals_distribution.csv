@@ -1,0 +1,70 @@
+metric,series,value_ms
+F2_interval_low,F2 measure_enforcement/membership_removal,2759.8
+F2_interval_high,F2 measure_enforcement/membership_removal,3016.0
+F2_interval_low,F2 measure_enforcement/membership_removal,2755.7
+F2_interval_high,F2 measure_enforcement/membership_removal,2997.4
+F2_interval_low,F2 measure_enforcement/membership_removal,2743.9
+F2_interval_high,F2 measure_enforcement/membership_removal,3001.2
+F2_interval_low,F2 measure_enforcement/membership_removal,2734.3
+F2_interval_high,F2 measure_enforcement/membership_removal,2990.6
+F2_interval_low,F2 measure_enforcement/membership_removal,2770.5
+F2_interval_high,F2 measure_enforcement/membership_removal,3011.9
+F2_interval_low,F2 measure_enforcement/membership_removal,2751.5
+F2_interval_high,F2 measure_enforcement/membership_removal,2992.5
+F2_interval_low,F2 measure_enforcement/membership_removal,2758.3
+F2_interval_high,F2 measure_enforcement/membership_removal,2999.8
+F2_interval_low,F2 measure_enforcement/membership_removal,2761.8
+F2_interval_high,F2 measure_enforcement/membership_removal,3001.1
+F2_interval_low,F2 measure_enforcement/membership_removal,2739.4
+F2_interval_high,F2 measure_enforcement/membership_removal,3010.7
+F2_interval_low,F2 measure_enforcement/membership_removal,2762.6
+F2_interval_high,F2 measure_enforcement/membership_removal,3002.6
+F2_interval_low,F2 measure_enforcement/session_revocation,2751.0
+F2_interval_high,F2 measure_enforcement/session_revocation,3006.6
+F2_interval_low,F2 measure_enforcement/session_revocation,2747.3
+F2_interval_high,F2 measure_enforcement/session_revocation,3005.1
+F2_interval_low,F2 measure_enforcement/session_revocation,2753.5
+F2_interval_high,F2 measure_enforcement/session_revocation,2992.4
+F2_interval_low,F2 measure_enforcement/session_revocation,2731.3
+F2_interval_high,F2 measure_enforcement/session_revocation,3020.1
+F2_interval_low,F2 measure_enforcement/session_revocation,2762.2
+F2_interval_high,F2 measure_enforcement/session_revocation,3001.6
+F2_interval_low,F2 measure_enforcement/session_revocation,2757.9
+F2_interval_high,F2 measure_enforcement/session_revocation,3014.5
+F2_interval_low,F2 measure_enforcement/session_revocation,2768.9
+F2_interval_high,F2 measure_enforcement/session_revocation,3007.9
+F2_interval_low,F2 measure_enforcement/session_revocation,2768.1
+F2_interval_high,F2 measure_enforcement/session_revocation,2993.1
+F2_interval_low,F2 measure_enforcement/session_revocation,2746.7
+F2_interval_high,F2 measure_enforcement/session_revocation,3018.9
+F2_interval_low,F2 measure_enforcement/session_revocation,2746.9
+F2_interval_high,F2 measure_enforcement/session_revocation,3018.0
+Tomcat_close,9.0.121,4.44
+Tomcat_close,9.0.121,2.97
+Tomcat_close,9.0.121,2.62
+Tomcat_close,9.0.121,2.94
+Tomcat_close,9.0.121,3.12
+Tomcat_close,9.0.121,4.60
+Tomcat_close,9.0.121,3.07
+Tomcat_close,9.0.121,4.22
+Tomcat_close,9.0.121,5.16
+Mattermost_close,10.11.18,4836.83
+Mattermost_close,10.11.18,4864.56
+Mattermost_close,10.11.18,4871.76
+Mattermost_close,10.11.18,4870.47
+Mattermost_close,10.11.18,4892.17
+Mattermost_close,10.11.18,4900.89
+Mattermost_close,10.11.18,4864.02
+Mattermost_close,10.11.18,4886.52
+Mattermost_close,10.11.18,4871.19
+Mattermost_close,10.11.18,4874.27
+Mattermost_close,10.11.18,4869.73
+Mattermost_close,10.11.18,4869.59
+Mattermost_close,10.11.18,4889.29
+Mattermost_close,10.11.18,4867.60
+Mattermost_close,10.11.18,4869.42
+Mattermost_close,10.11.18,4843.23
+Mattermost_close,10.11.18,4868.90
+Mattermost_close,10.11.18,4867.28
+Mattermost_close,10.11.18,4872.81
+Mattermost_close,10.11.18,4879.70

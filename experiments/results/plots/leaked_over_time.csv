@@ -1,0 +1,101 @@
+series,probe_k,t_after_tack_s,cum_leak_avg,n_runs
+mattermost 10.11.17,0,0.179,0.500,20
+mattermost 10.11.17,1,1.003,1.000,20
+mattermost 10.11.17,2,2.003,1.500,20
+mattermost 10.11.17,3,3.000,2.000,20
+mattermost 10.11.17,4,3.999,2.500,20
+mattermost 10.11.17,5,5.001,3.000,20
+mattermost 10.11.17,6,6.002,3.500,20
+mattermost 10.11.17,7,6.999,4.000,20
+mattermost 10.11.17,8,7.996,4.500,20
+mattermost 10.11.17,9,9.004,5.000,20
+mattermost 10.11.17,10,10.000,5.500,20
+mattermost 10.11.17,11,11.001,6.000,20
+mattermost 10.11.17,12,12.003,6.500,20
+mattermost 10.11.17,13,13.000,7.000,20
+mattermost 10.11.17,14,14.006,7.500,20
+mattermost 10.11.17,15,15.000,8.000,20
+mattermost 10.11.17,16,15.997,8.500,20
+mattermost 10.11.17,17,16.996,9.000,20
+mattermost 10.11.17,18,18.002,9.500,20
+mattermost 10.11.17,19,19.006,10.000,20
+mattermost 10.11.17,20,19.999,10.500,20
+mattermost 10.11.17,21,21.002,11.000,20
+mattermost 10.11.17,22,22.002,11.500,20
+mattermost 10.11.17,23,22.998,12.000,20
+mattermost 10.11.17,24,24.002,12.500,20
+mattermost 10.11.17,25,25.001,13.000,20
+mattermost 10.11.17,26,26.001,13.500,20
+mattermost 10.11.17,27,27.006,14.000,20
+mattermost 10.11.17,28,28.003,14.500,20
+mattermost 10.11.17,29,28.999,15.000,20
+mattermost 10.11.18,0,0.182,0.000,20
+mattermost 10.11.18,1,0.999,0.000,20
+mattermost 10.11.18,2,2.000,0.000,20
+mattermost 10.11.18,3,3.003,0.000,20
+mattermost 10.11.18,4,3.995,0.000,20
+mattermost 10.11.18,5,5.002,0.000,20
+mattermost 10.11.18,6,6.001,0.000,20
+mattermost 10.11.18,7,7.004,0.000,20
+mattermost 10.11.18,8,8.004,0.000,20
+mattermost 10.11.18,9,9.004,0.000,20
+mattermost 10.11.18,10,10.003,0.000,20
+mattermost 10.11.18,11,11.004,0.000,20
+mattermost 10.11.18,12,12.004,0.000,20
+mattermost 10.11.18,13,12.999,0.000,20
+mattermost 10.11.18,14,14.002,0.000,20
+mattermost 10.11.18,15,15.000,0.000,20
+mattermost 10.11.18,16,16.000,0.000,20
+mattermost 10.11.18,17,17.005,0.000,20
+mattermost 10.11.18,18,17.996,0.000,20
+mattermost 10.11.18,19,18.999,0.000,20
+mattermost 10.11.18,20,20.003,0.000,20
+mattermost 10.11.18,21,21.005,0.000,20
+mattermost 10.11.18,22,22.006,0.000,20
+mattermost 10.11.18,23,23.002,0.000,20
+mattermost 10.11.18,24,23.995,0.000,20
+mattermost 10.11.18,25,25.002,0.000,20
+mattermost 10.11.18,26,26.000,0.000,20
+mattermost 10.11.18,27,26.993,0.000,20
+mattermost 10.11.18,28,28.000,0.000,20
+mattermost 10.11.18,29,29.001,0.000,20
+tomcat 9.0.120,0,0.000,1.000,9
+tomcat 9.0.120,1,0.997,2.000,9
+tomcat 9.0.120,2,1.992,3.000,9
+tomcat 9.0.120,3,3.002,4.000,9
+tomcat 9.0.120,4,4.006,5.000,9
+tomcat 9.0.120,5,5.000,6.000,9
+tomcat 9.0.120,6,5.994,7.000,9
+tomcat 9.0.120,7,6.997,8.000,9
+tomcat 9.0.120,8,8.004,9.000,9
+tomcat 9.0.120,9,9.004,10.000,9
+tomcat 9.0.121,0,0.000,0.000,9
+tomcat 9.0.121,1,1.002,0.000,9
+tomcat 9.0.121,2,2.001,0.000,9
+tomcat 9.0.121,3,3.001,0.000,9
+tomcat 9.0.121,4,3.997,0.000,9
+tomcat 9.0.121,5,5.002,0.000,9
+tomcat 9.0.121,6,6.000,0.000,9
+tomcat 9.0.121,7,7.001,0.000,9
+tomcat 9.0.121,8,8.006,0.000,9
+tomcat 9.0.121,9,9.002,0.000,9
+"lab:secure (session_revocation, immediate)",0,0.000,0.000,10
+"lab:secure (session_revocation, immediate)",1,0.208,0.000,10
+"lab:secure (session_revocation, immediate)",2,0.398,0.000,10
+"lab:secure (session_revocation, immediate)",3,0.604,0.000,10
+"lab:secure (session_revocation, immediate)",4,0.797,0.000,10
+"lab:vuln_subscribe_only (session_revocation, immediate)",0,0.000,1.000,10
+"lab:vuln_subscribe_only (session_revocation, immediate)",1,0.192,2.000,10
+"lab:vuln_subscribe_only (session_revocation, immediate)",2,0.406,3.000,10
+"lab:vuln_subscribe_only (session_revocation, immediate)",3,0.604,4.000,10
+"lab:vuln_subscribe_only (session_revocation, immediate)",4,0.802,5.000,10
+"lab:vuln_stale_cache (session_revocation, immediate)",0,0.000,1.000,10
+"lab:vuln_stale_cache (session_revocation, immediate)",1,0.191,2.000,10
+"lab:vuln_stale_cache (session_revocation, immediate)",2,0.407,3.000,10
+"lab:vuln_stale_cache (session_revocation, immediate)",3,0.598,4.000,10
+"lab:vuln_stale_cache (session_revocation, immediate)",4,0.806,5.000,10
+"lab:vuln_ignore_logout (session_revocation, immediate)",0,0.000,1.000,10
+"lab:vuln_ignore_logout (session_revocation, immediate)",1,0.195,2.000,10
+"lab:vuln_ignore_logout (session_revocation, immediate)",2,0.402,3.000,10
+"lab:vuln_ignore_logout (session_revocation, immediate)",3,0.598,4.000,10
+"lab:vuln_ignore_logout (session_revocation, immediate)",4,0.805,5.000,10
