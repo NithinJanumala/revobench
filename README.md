@@ -64,8 +64,8 @@ Verify with `docker buildx imagetools inspect <image>:<tag>` before you pull.
 | `rocketchat/rocket.chat` | `7.13.8` (fixed) | `sha256:fd1f70bb3b067ccb7d4bc170feaf5651f620f14feb34dce84e897ae4aa46159e` |
 | `tomcat` | `9.0.120-jdk17` (vulnerable) | `sha256:9b52503f863da58146f489862f55b3cdb31297e33a104a61e1edf5bc0e82b148` |
 | `tomcat` | `9.0.121-jdk17` (fixed) | `sha256:a6e0b8c66aed9e9b511edc1064bf7150c7ba582b04e3e110be7bb32e3c725864` |
-| `mongo` | `6.0` (Rocket.Chat backing store) | — pinned via docker-compose |
-| `postgres` | `15` (Mattermost backing store) | — pinned via docker-compose |
+| `mongo` | `6.0` (Rocket.Chat backing store) | — tag only (backing store, not under test) |
+| `postgres` | `15` (Mattermost backing store) | — tag only (backing store, not under test) |
 
 ### A. Lab calibration (no Docker; in-process uvicorn)
 

@@ -63,7 +63,7 @@ Running record of what it took to reproduce each CVE (feeds RQ1). Times are roug
 - **Host OS:** Microsoft Windows 11 Home Single Language, build 26300.
 - **CPU:** 13th Gen Intel Core i5-13420H (8 cores / 12 threads).
 - **RAM:** 15.6 GB.
-- **Docker:** Engine 29.7.2, Linux containers (WSL 2 backend). WSL distro/version: **TODO-NITHIN**.
+- **Docker:** Engine 29.7.2, Linux containers (WSL 2 backend). Docker Desktop's backend ran in the `docker-desktop` distro on WSL 2 (WSL version 3.0.5.0, kernel 6.18.58.1-1).
 - **Python (tester):** 3.12.10 (`revobench/.venv`).
 - **Key packages:** httpx 0.28.1, websockets 17.4, pydantic 2.14.3, fastapi 0.162.0,
   uvicorn 0.54.0, pytest 9.2.0 — full pinning in `requirements-lock.txt`.
@@ -74,4 +74,4 @@ Running record of what it took to reproduce each CVE (feeds RQ1). Times are roug
   - 2026-11-07 — Mattermost main (`mm_main.jsonl`), Tomcat main (`tomcat_main.jsonl`),
     Rocket.Chat main (`rocketchat_main.jsonl`).
   - 2026-11-08 — Lab calibration main (`lab_main.jsonl`), WSHawk documentation review.
-- **Network / proxy:** **TODO-NITHIN** (e.g. VPN on/off).
+- **Network / proxy:** not recorded at the time of the runs. All targets ran locally (in-process lab server on localhost; Mattermost, Tomcat and Rocket.Chat in local Docker containers), so the network was used only to pull images and did not affect the measurements.
